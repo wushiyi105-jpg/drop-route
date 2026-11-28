@@ -2,6 +2,7 @@
 
 PRODUCT = {
   "name": "Drop Route",
+  "scope": "local",
   "slug": "drop-route",
   "pkg": "drop_route",
   "cn": "配送路线",
