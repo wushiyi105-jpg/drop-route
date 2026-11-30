@@ -13,7 +13,7 @@
 - 修正 `S-003` 的未排文案为「最早 10:19 开始卸货、10:31 完成，晚于截止 10:30」。
 - 新增 `unplanned` 未排原因：新登记但尚未排入当前版本的站点会明确显示「尚未排入当前版本」。
 - 路线 CSV 增加 `contact` 掩码列；批量页新增未排站点与原因区。
-- 新增多阶段 Dockerfile、GHCR 推送、Release 证据包、mypy/pip-audit/coverage CI 和旧 `records` 库迁移测试。
+- 新增非 root 运行的 Dockerfile、GHCR 推送、Release 证据包、mypy/pip-audit/coverage CI 和旧 `records` 库迁移测试。
 - 真实浏览器证据：20 张 1280/768/390/360 截图、真实 409、15 帧 390×844 GIF；四宽度 `scrollWidth == innerWidth`。
 - 边界：真实模型连接、真实用户试用、Safari/旧安卓、弱网仍需实测；本轮未调用真实模型 Key。
 

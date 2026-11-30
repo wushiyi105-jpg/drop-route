@@ -9,7 +9,7 @@
 - 6 类未排原因：时段冲突、容量不足、单站超载、班次、矩阵缺失、尚未排入当前版本。
 - 真实导出 9 个文件，含 CSV/Markdown/JSON/`SHA256SUMS.txt` 与固定时间戳 ZIP。
 - 20 张 1280/768/390/360 真实浏览器截图、真实 409、15 帧 390×844 GIF。
-- 多阶段 Dockerfile、GHCR 镜像、CI 的 Ruff/mypy/pip-audit/pytest+coverage/空库迁移/导出校验。
+- 非 root 运行的 Dockerfile、GHCR 镜像、CI 的 Ruff/mypy/pip-audit/pytest+coverage/空库迁移/导出校验。
 
 ## 验证
 
