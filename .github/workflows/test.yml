@@ -23,7 +23,7 @@ jobs:
       matrix:
         python-version: ["3.10", "3.12"]
     env:
-      DROP_ROUTE_DB: ${{ runner.temp }}/drop-route-ci.db
+      DROP_ROUTE_DB: ${{ github.workspace }}/ci-drop-route.db
     steps:
       - uses: actions/checkout@v4
 
