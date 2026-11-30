@@ -1,44 +1,98 @@
-"""配送排线：容量、时段和不可排原因。"""
+"""v0.1.1 旧版 CSV 排线兼容；新版主流程在 app/service 和 domain/route。"""
 from __future__ import annotations
 
+import csv
+import io
 from typing import Any
 
-from ._base import DomainError, finish, list_section, rows, table_section
+from ._base import DomainError
+
+PRIORITY = {"高": 0, "中": 1, "低": 2, "high": 0, "mid": 1, "low": 2}
+
+
+def _rows(text: str, required: tuple[str, ...], label: str) -> list[dict[str, str]]:
+    text = text.strip()
+    if not text:
+        raise DomainError(f"{label}为空")
+    reader = csv.DictReader(io.StringIO(text))
+    if not reader.fieldnames:
+        raise DomainError(f"{label}缺少表头")
+    missing = [name for name in required if name not in reader.fieldnames]
+    if missing:
+        raise DomainError(f"{label}缺少列：{', '.join(missing)}")
+    rows = [{(k or "").strip(): (v or "").strip() for k, v in row.items()} for row in reader]
+    if not rows:
+        raise DomainError(f"{label}没有数据行")
+    return rows
+
+
+def _minutes(value: str, label: str) -> int:
+    try:
+        hour, minute = value.split(":")
+        return int(hour) * 60 + int(minute)
+    except (ValueError, AttributeError) as exc:
+        raise DomainError(f"{label}必须是 HH:MM") from exc
 
 
 def run(fields: dict[str, Any]) -> dict[str, Any]:
-    stops = rows(str(fields.get("stops", "")), ("stop", "window", "kg", "priority"), "站点")
-    teams = rows(str(fields.get("teams", "")), ("team", "cap", "start", "end"), "队伍")
+    stops = _rows(str(fields.get("stops", "")), ("stop", "window", "kg", "priority"), "站点")
+    teams = _rows(str(fields.get("teams", "")), ("team", "cap", "start", "end"), "队伍")
     if not teams:
         raise DomainError("没有可用队伍")
-    routes = {t["team"]: {"cap": int(t["cap"]), "used": 0, "start": t["start"], "end": t["end"], "stops": []} for t in teams}
+    routes: dict[str, dict[str, Any]] = {
+        row["team"]: {"cap": int(row["cap"]), "used": 0, "start": _minutes(row["start"], "队伍开始"),
+                      "end": _minutes(row["end"], "队伍结束"), "stops": []}
+        for row in teams
+    }
     out, unassigned = [], []
-    order = {"高": 0, "中": 1, "低": 2}
-    for s in sorted(stops, key=lambda r: (order.get(r["priority"], 3), r["window"])):
-        win_start, win_end = s["window"].split("-")
+    priority_order = {"高": 0, "中": 1, "低": 2}
+    for stop in sorted(stops, key=lambda row: (priority_order.get(row["priority"], 3), row["window"])):
+        try:
+            start_raw, end_raw = stop["window"].split("-")
+            start, end = _minutes(start_raw, "站点时段"), _minutes(end_raw, "站点时段")
+            kg = int(stop["kg"])
+        except ValueError as exc:
+            raise DomainError(f"{stop['stop']} 的时段或重量格式不正确") from exc
+        if kg <= 0:
+            raise DomainError(f"{stop['stop']} 的重量必须大于 0")
         chosen = None
-        for t in routes.values():
-            if t["used"] + int(s["kg"]) <= t["cap"] and t["start"] <= win_start and win_end <= t["end"]:
-                chosen = t
+        for team, route in routes.items():
+            if route["used"] + kg <= route["cap"] and route["start"] <= start and end <= route["end"]:
+                chosen = team
                 break
         if chosen:
-            chosen["used"] += int(s["kg"])
-            chosen["stops"].append(s)
-            out.append([s["stop"], s["window"], s["kg"], s["priority"], chosen["stops"][0]["stop"] if False else "已排", "—"])
+            route = routes[chosen]
+            route["used"] += kg
+            route["stops"].append(stop["stop"])
+            out.append([stop["stop"], stop["window"], kg, stop["priority"],
+                        f"{chosen} 第{len(route['stops'])}站", "—"])
         else:
-            reason = "超容量" if all(int(s["kg"]) + t["used"] > t["cap"] for t in routes.values()) else "时段不匹配"
-            unassigned.append(f"{s['stop']}：{reason}")
-            out.append([s["stop"], s["window"], s["kg"], s["priority"], "未排", reason])
-    for team, t in routes.items():
-        for idx, s in enumerate(t["stops"], start=1):
-            for row in out:
-                if row[0] == s["stop"]:
-                    row[4] = f"{team} 第{idx}站"
+            reason = "超容量" if all(kg + route["used"] > route["cap"] for route in routes.values()) else "时段不匹配"
+            unassigned.append(f"{stop['stop']}：{reason}")
+            out.append([stop["stop"], stop["window"], kg, stop["priority"], "未排", reason])
     status = "partial" if unassigned else "ok"
     summary = f"{len(stops) - len(unassigned)} 站已排，{len(unassigned)} 站未排。"
-    sections = [table_section("站点顺序", ["站点", "时段", "kg", "优先级", "路线", "原因"], out),
-                list_section("未排", unassigned or ["全部排入路线。"])]
-    return finish(status, "配送路线", summary,
-                  [{"label": "站点", "value": str(len(stops))}, {"label": "未排", "value": str(len(unassigned)), "tone": "bad" if unassigned else "good"},
-                   {"label": "总重", "value": f"{sum(int(s['kg']) for s in stops)}kg"}],
-                  sections, "配送路线.csv", ["stop", "window", "kg", "priority", "route", "reason"], out)
+    out_csv = io.StringIO()
+    writer = csv.writer(out_csv)
+    writer.writerow(["stop", "window", "kg", "priority", "route", "reason"])
+    writer.writerows(out)
+    sections = [
+        {"heading": "站点顺序", "type": "table", "columns": ["站点", "时段", "kg", "优先级", "路线", "原因"], "rows": out},
+        {"heading": "未排", "type": "list", "items": unassigned or ["全部排入路线。"]},
+    ]
+    return {
+        "status": status,
+        "title": "旧版配送路线",
+        "summary": summary,
+        "metrics": [
+            {"label": "站点", "value": str(len(stops))},
+            {"label": "未排", "value": str(len(unassigned))},
+            {"label": "总重", "value": f"{sum(int(s['kg']) for s in stops)}kg"},
+        ],
+        "sections": sections,
+        "artifact": {"name": "legacy-route.csv", "content": out_csv.getvalue()},
+        "raw": {"rows": out},
+    }
+
+
+__all__ = ["DomainError", "run"]

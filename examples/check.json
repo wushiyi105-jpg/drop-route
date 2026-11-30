@@ -1,0 +1,33 @@
+{
+  "assigned": 9,
+  "assigned_kg": 855,
+  "batch": "DR-261201",
+  "dispatch_date": "2026-12-01",
+  "pending_review": [
+    "S-003",
+    "S-007",
+    "S-012"
+  ],
+  "product": "Drop Route",
+  "revision": "R-003",
+  "revision_no": 3,
+  "snapshot_at": "2026-12-01T08:00:00+08:00",
+  "states": {
+    "delivered": 1,
+    "partial": 1,
+    "planned": 6,
+    "rescheduled": 1,
+    "unassigned": 3
+  },
+  "status": "dispatching",
+  "stops": 12,
+  "teams": 2,
+  "total_demand_kg": 1450,
+  "unassigned": 3,
+  "unassigned_reasons": {
+    "S-003": "window",
+    "S-007": "capacity",
+    "S-012": "oversize"
+  },
+  "version": "0.1.2"
+}

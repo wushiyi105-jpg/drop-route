@@ -1,0 +1,236 @@
+{
+  "snapshot_at": "2026-12-01T08:00:00+08:00",
+  "batch": {
+    "id": "B-001",
+    "code": "DR-261201",
+    "name": "冬季物资第 12 批",
+    "dispatch_date": "2026-12-01",
+    "depot_name": "城南仓",
+    "status": "dispatching",
+    "revision": 3
+  },
+  "teams": [
+    {
+      "id": "T-01",
+      "code": "T-01",
+      "name": "河东队",
+      "vehicle": "面包车 沪A·D3101",
+      "capacity_kg": 480,
+      "shift_start": "08:00",
+      "shift_end": "13:30",
+      "leader_name": "李队",
+      "leader_phone": "138****1201",
+      "color": "#c2571f"
+    },
+    {
+      "id": "T-02",
+      "code": "T-02",
+      "name": "河西队",
+      "vehicle": "厢式车 沪A·D3102",
+      "capacity_kg": 420,
+      "shift_start": "09:00",
+      "shift_end": "16:30",
+      "leader_name": "周队",
+      "leader_phone": "138****1202",
+      "color": "#356859"
+    }
+  ],
+  "stops": [
+    {
+      "id": "S-001",
+      "code": "S-001",
+      "name": "晨光里社区",
+      "address": "晨光路 18 号东侧卸货口",
+      "contact": "值班台 · 021-****3021",
+      "window_start": "08:00",
+      "window_end": "09:30",
+      "demand_kg": 110,
+      "priority": "high",
+      "note": "优先卸米面，门口不能停车，走东侧卸货口。",
+      "x": 30,
+      "y": 78
+    },
+    {
+      "id": "S-002",
+      "code": "S-002",
+      "name": "梧桐巷服务站",
+      "address": "梧桐巷 6 号社区服务站",
+      "contact": "值班台 · 021-****3022",
+      "window_start": "08:30",
+      "window_end": "10:00",
+      "demand_kg": 90,
+      "priority": "high",
+      "note": "保温箱先卸；巷口限高 2.6 米。",
+      "x": 42,
+      "y": 62
+    },
+    {
+      "id": "S-003",
+      "code": "S-003",
+      "name": "河畔家园",
+      "address": "河畔路 21 号 3 号楼架空层",
+      "contact": "物业值班台 · 021-****3023",
+      "window_start": "09:00",
+      "window_end": "10:30",
+      "demand_kg": 70,
+      "priority": "mid",
+      "note": "和物业值班台交接，送 3 号楼架空层。",
+      "x": 60,
+      "y": 68
+    },
+    {
+      "id": "S-004",
+      "code": "S-004",
+      "name": "北站公寓",
+      "address": "北站路 8 号 2 号门",
+      "contact": "门岗 · 021-****3024",
+      "window_start": "10:00",
+      "window_end": "12:00",
+      "demand_kg": 130,
+      "priority": "high",
+      "note": "老年餐 40 份，必须 11:30 前到；电梯需刷卡。",
+      "x": 72,
+      "y": 48
+    },
+    {
+      "id": "S-005",
+      "code": "S-005",
+      "name": "新桥菜市",
+      "address": "新桥路 44 号北门公平秤旁",
+      "contact": "市场管理台 · 021-****3025",
+      "window_start": "10:30",
+      "window_end": "12:00",
+      "demand_kg": 80,
+      "priority": "mid",
+      "note": "从北门进，卸在公平秤旁。",
+      "x": 58,
+      "y": 42
+    },
+    {
+      "id": "S-006",
+      "code": "S-006",
+      "name": "南园托老所",
+      "address": "南园路 3 号侧门",
+      "contact": "护理站 · 021-****3026",
+      "window_start": "11:00",
+      "window_end": "13:00",
+      "demand_kg": 60,
+      "priority": "high",
+      "note": "午睡前送到，安静卸货。",
+      "x": 35,
+      "y": 35
+    },
+    {
+      "id": "S-007",
+      "code": "S-007",
+      "name": "旧城食堂",
+      "address": "旧城街 12 号后厨通道",
+      "contact": "后厨值班台 · 021-****3027",
+      "window_start": "12:05",
+      "window_end": "12:40",
+      "demand_kg": 35,
+      "priority": "low",
+      "note": "只在这个时段收，错过改次日。",
+      "x": 20,
+      "y": 20
+    },
+    {
+      "id": "S-008",
+      "code": "S-008",
+      "name": "西岭新村",
+      "address": "西岭路 77 号 7 号楼门厅",
+      "contact": "值班台 · 021-****3028",
+      "window_start": "09:30",
+      "window_end": "11:00",
+      "demand_kg": 120,
+      "priority": "high",
+      "note": "两栋楼分送，先 7 号楼。",
+      "x": 78,
+      "y": 28
+    },
+    {
+      "id": "S-009",
+      "code": "S-009",
+      "name": "东门驿站",
+      "address": "东门路 2 号快递柜旁",
+      "contact": "驿站站长 · 021-****3029",
+      "window_start": "12:00",
+      "window_end": "13:30",
+      "demand_kg": 55,
+      "priority": "mid",
+      "note": "快递柜旁交接，别堵消防通道。",
+      "x": 88,
+      "y": 45
+    },
+    {
+      "id": "S-010",
+      "code": "S-010",
+      "name": "江湾小学",
+      "address": "江湾路 101 号侧门",
+      "contact": "总务处 · 021-****3030",
+      "window_start": "14:00",
+      "window_end": "16:00",
+      "demand_kg": 150,
+      "priority": "mid",
+      "note": "放学前后禁行，14:00 后从侧门进。",
+      "x": 70,
+      "y": 12
+    },
+    {
+      "id": "S-011",
+      "code": "S-011",
+      "name": "柳树街",
+      "address": "柳树街早市东口",
+      "contact": "早市管理台 · 021-****3031",
+      "window_start": "08:00",
+      "window_end": "09:00",
+      "demand_kg": 60,
+      "priority": "high",
+      "note": "早市散场前必须离开。",
+      "x": 12,
+      "y": 55
+    },
+    {
+      "id": "S-012",
+      "code": "S-012",
+      "name": "桂花苑",
+      "address": "桂花路 9 号中心广场",
+      "contact": "物业值班台 · 021-****3032",
+      "window_start": "10:00",
+      "window_end": "11:00",
+      "demand_kg": 490,
+      "priority": "high",
+      "note": "一整托盘 490kg，需尾板车；当前两队都装不下。",
+      "x": 50,
+      "y": 5
+    }
+  ],
+  "receipts": [
+    {
+      "stop_code": "S-001",
+      "status": "delivered",
+      "delivered_kg": 110,
+      "note": "08:42 完成，米面 6 箱、食用油 4 桶。",
+      "recorded_by": "河东队 · 李队"
+    },
+    {
+      "stop_code": "S-002",
+      "status": "partial",
+      "delivered_kg": 80,
+      "note": "保温箱少 1 箱，补送单已开，下午随 T-02 补。",
+      "recorded_by": "河东队 · 李队"
+    },
+    {
+      "stop_code": "S-004",
+      "status": "rescheduled",
+      "delivered_kg": 0,
+      "note": "公寓临时封控电梯，改 12 月 2 日上午送。",
+      "recorded_by": "调度台 · 罗调度",
+      "reschedule_to": "2026-12-02 09:00-11:00"
+    }
+  ],
+  "revision_notes": {
+    "R-002": "按最早截止时间排序，保留给人工复核。",
+    "R-003": "按高优先与容量复核后确认；S-003 时段冲突、S-012 单站超容、S-010 容量不足。"
+  }
+}

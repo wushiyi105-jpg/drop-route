@@ -2,12 +2,29 @@
 {% block title %}帮助 · {{ p.name }}{% endblock %}
 {% block body %}
 <main class="shell narrow">
-  <section class="hero small"><span class="rule">帮助</span><h1>怎么开始，失败了怎么找回</h1></section>
-  <section class="pad prose">
-    <h3>三步</h3><ol><li>在工作台点「填入样例」，先看一遍结果。</li><li>换成自己的真实单据；错误会指出哪一列、哪一行。</li><li>打开记录页导出 CSV 或 Markdown，带走差异单。</li></ol>
-    <h3>数据在哪</h3><p>默认在 <code>data/{{ p.repo }}.db</code>；可用环境变量改路径。导出的文件由记录页生成，不额外复制隐私字段。</p>
-    <h3>模型没接入</h3><p>AI 助手会退回本地规则建议；所有结果都能在手工表单里改完再保存。模型 Key 由使用者自己配置。</p>
-    <h3>支持</h3><p>在 GitHub 仓开 Issue，附上记录 ID 和复现输入；不要贴 Key 或隐私原文。</p>
-  </section>
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>帮助</b></div>
+  <section class="page-head compact"><div><span class="rule">使用说明</span><h1>怎么排，怎么改，失败怎么找回</h1><p class="deck">这不是导航软件：路线按登记的时段、载重和本地时长矩阵排；地图只表达顺序。</p></div></section>
+  <article class="prose panel">
+    <h2>一条路线的生命周期</h2>
+    <ol>
+      <li><b>登记站点：</b>填地址、时段、重量、优先级和交付提示。保存只新增站点，不自动改已确认路线。</li>
+      <li><b>重排：</b>在高优先或最早截止两种策略里选一个，生成新的草案 revision；旧版本保留。</li>
+      <li><b>确认：</b>草案确认后才进入领队任务页；下一站从已确认版本读取。</li>
+      <li><b>执行：</b>领队登记全部/部分/未送达，或调度改期。任何写操作都会推进批次 revision，旧页面提交返回 409。</li>
+      <li><b>导出：</b>路线单 CSV/Markdown、领队单、回执 CSV 和批次 ZIP 都来自当前版本。</li>
+    </ol>
+    <h2>为什么会有站点没排上</h2>
+    <p>工作台会给出稳定原因：<code>window</code> 是时段冲突，<code>oversize</code> 是单站超过最大单车，<code>capacity</code> 是剩余载重不足，<code>shift</code> 是班次不覆盖，<code>matrix</code> 是时长矩阵缺项。没有可行解时不会硬塞。</p>
+    <h2>失败恢复</h2>
+    <p>页面提交遇到 409 时刷新，按当前 revision 重试；数据库默认在 <code>data/drop-route.db</code>，可用 <code>DROP_ROUTE_DB</code> 改路径。样例库可执行 <code>python -m drop_route seed --reset</code> 重建，这会清空当前业务表，不要在生产库上随手跑。</p>
+    <h2>模型没接入</h2>
+    <p>AI 助手只做字段候选；没有配置模型时会明确提示，不会用本地规则假装模型。模型 Key 由使用者自己配置，保存为 Fernet 密文。</p>
+    <h2>数据边界</h2>
+    <p>路线页、任务页和导出只显示掩码联系方式；完整联系方式不进入路线单 CSV/Markdown。真实生产数据请先脱敏再导入。</p>
+    <h2 id="project-author">作者与联系</h2>
+    <p>大钊 · GitHub <a href="https://github.com/wushiyi105-jpg">@wushiyi105-jpg</a> · <a href="tel:+8617382987315">17382987315</a></p>
+    <h2>参考</h2>
+    <p>OSRM 路径服务文档、FastAPI 官方模板、SQLAlchemy 2.0 文档和 WCAG 2.2；具体版本与边界见仓库 <code>docs/REFERENCES.md</code>。</p>
+  </article>
 </main>
 {% endblock %}

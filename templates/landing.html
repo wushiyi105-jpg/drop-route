@@ -1,23 +1,50 @@
 {% extends "base.html" %}
-{% block title %}{{ p.name }} · {{ p.kicker }}{% endblock %}
+{% block title %}{{ p.name }} · {{ p.cn }}{% endblock %}
 {% block body %}
 <main class="landing">
   <section class="hero">
-    <span class="rule">{{ p.kicker }}</span>
-    <h1>{{ p.headline }}</h1>
+    <span class="rule">社区物资派发 · 今天</span>
+    <h1>先到哪一站，<br>几点到，车上还剩多少。</h1>
     <p class="deck">{{ p.deck }}</p>
-    <div class="steps">{% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}</div>
-    <div class="cta-row"><a class="btn" href="/app">{{ p.action }}</a><a class="btn ghost" href="/app">打开工作台</a></div>
+    <div class="steps">
+      {% for step in p.steps %}<span><b>0{{ loop.index }}</b>{{ step }}</span>{% endfor %}
+    </div>
+    <div class="cta-row">
+      <a class="btn" href="/app">进入今天的路线</a>
+      <a class="btn ghost" href="/app/exports">看真实导出</a>
+    </div>
+    <p class="fine">本地单机 · 无账号 · 数据留在本机；模型只做字段候选，不直接改正式路线。</p>
   </section>
-  <section class="proof">
-    <span class="eyebrow">真实样例的结果</span>
-    <h2>{{ sample.title }}</h2>
-    <p>{{ sample.summary }}</p>
-    <div class="metrics">{% for m in sample.metrics %}<div class="metric {{ m.tone }}"><span>{{ m.label }}</span><b>{{ m.value }}</b></div>{% endfor %}</div>
-    {% for section in sample.sections[:1] %}
-      <div class="mini-table"><table><thead><tr>{% for c in section.columns %}<th>{{ c }}</th>{% endfor %}</tr></thead><tbody>{% for row in section.rows %}<tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>{% endfor %}</tbody></table></div>
-    {% endfor %}
-    <p class="fine">这是本地种子数据的实际输出，不是效果图。</p>
-  </section>
+
+  <aside class="proof">
+    <div class="proof-head"><span class="eyebrow">今天 · {{ data.batch.dispatch_date if data.batch else '2026-12-01' }}</span><span class="pill">{{ data.batch.depot_name if data.batch else '城南仓' }}</span></div>
+    {% if data.batch %}
+      <h2>{{ data.batch.name }}</h2>
+      <p class="proof-sub">{{ data.batch.code }} · 路线 {{ data.revision.id if data.revision else '—' }} · {{ data.batch.status }}</p>
+      <div class="proof-metrics">
+        <div><span>站点</span><b>{{ data.totals.stops }}</b></div>
+        <div><span>已排</span><b>{{ data.totals.assigned_stops }}</b></div>
+        <div><span>未排</span><b class="bad">{{ data.totals.unassigned_stops }}</b></div>
+      </div>
+      <div class="proof-board">
+        {% for team in data.teams %}
+          <a class="proof-team" href="/app/teams/{{ team.team_code }}">
+            <span class="team-dot" style="background:{{ team.color }}"></span>
+            <span><b>{{ team.team_name }}</b><small>{{ team.load_kg }}/{{ team.capacity_kg }}kg · {{ team.stop_count }} 站</small></span>
+            <span class="proof-next">{% if team.next_stop %}{{ team.next_stop.planned_arrival }}<br><small>{{ team.next_stop.name }}</small>{% else %}已收车{% endif %}</span>
+          </a>
+        {% endfor %}
+      </div>
+      <div class="proof-foot"><span>路线依据：本地时长矩阵</span><a href="/app/routes/{{ data.revision.id if data.revision else '' }}">看完整路线 →</a></div>
+    {% else %}
+      <p class="empty">还没有派发批次。运行 <code>python -m drop_route seed --reset</code> 初始化样例。</p>
+    {% endif %}
+  </aside>
 </main>
+
+<section class="landing-strip">
+  <div><span class="eyebrow">真实结果物</span><b>路线单 CSV / Markdown、领队任务页、回执 CSV、批次包 ZIP</b></div>
+  <div><span class="eyebrow">异常也在工作台</span><b>时段冲突、单站超容、容量不足都写明原因，不硬塞</b></div>
+  <div><span class="eyebrow">可回到来源</span><b>每条路线带 revision、站点、时段和回执时间</b></div>
+</section>
 {% endblock %}

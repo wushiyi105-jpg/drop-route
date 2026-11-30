@@ -14,7 +14,7 @@ class ModelError(Exception):
 
 
 class ModelClient(Protocol):
-    def propose_fields(self, text: str) -> dict[str, Any]:
+    def propose_fields(self, text: str, task: str = "stop") -> dict[str, Any]:
         """从自由文本提取字段，返回 {"fields": {...}, "missing": [...], "notes": [...]}。"""
 
     def test_connection(self) -> None:

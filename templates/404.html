@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}没找到 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow"><section class="empty-state"><span class="eyebrow">404 · 页面不在</span><h1>这条路线没有这一页</h1><p>{{ message or '链接可能过期，或对象已被删除。' }}</p><div class="inline-actions"><a class="btn" href="/app">回工作台</a><a class="btn ghost" href="/app/stops">看站点</a></div></section></main>
+{% endblock %}

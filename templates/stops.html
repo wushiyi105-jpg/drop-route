@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}站点 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>站点</b></div>
+  <section class="page-head compact">
+    <div><span class="rule">{{ data.batch.code if data.batch else '—' }} · {{ data.totals.stops if data.totals else 0 }} 个收货点</span><h1>站点与时段</h1><p class="deck">每个站点的时段、重量、优先级和排线状态都在这里；未排站点写明原因。</p></div>
+    <a class="btn small" href="/app/batches/{{ data.batch.id if data.batch else '' }}/stops/new">登记新站点</a>
+  </section>
+  {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+  <form class="filter-bar" method="get" action="/app/stops">
+    <input type="hidden" name="batch" value="{{ data.batch.id if data.batch else '' }}">
+    <label class="field"><span>队伍</span><select name="team"><option value="">全部</option>{% for team in data.teams %}<option value="{{ team.team_code }}" {{ 'selected' if data.filter_team == team.team_code else '' }}>{{ team.team_name }}</option>{% endfor %}</select></label>
+    <label class="field"><span>状态</span><select name="state"><option value="">全部</option>{% for key, label in [('planned','待送'),('delivered','已送达'),('partial','部分送达'),('rescheduled','已改期'),('unassigned','未排'),('failed','未送达')] %}<option value="{{ key }}" {{ 'selected' if data.filter_state == key else '' }}>{{ label }}</option>{% endfor %}</select></label>
+    <button class="btn ghost small" type="submit">筛选</button>
+    <a class="side-link" href="/app/stops">清空</a>
+    <span class="filter-count">{{ data.stops|length }} 条</span>
+  </form>
+  <div class="panel"><div class="table-wrap"><table class="route-table stops-table"><thead><tr><th>站点</th><th>时段</th><th>重量</th><th>优先</th><th>路线</th><th>状态</th><th>备注</th></tr></thead><tbody>
+    {% for stop in data.stops %}
+      <tr><td><a href="/app/stops/{{ stop.id }}"><b>{{ stop.code }} {{ stop.name }}</b></a><small>{{ stop.address }}</small></td><td class="mono">{{ stop.window }}</td><td class="num">{{ stop.demand_kg }}kg</td><td>{{ stop.priority_label }}</td><td>{{ stop.team_code or '—' }}{% if stop.sequence %} · {{ stop.sequence }}{% endif %}</td><td><span class="badge {{ stop.state_tone }}">{{ stop.state_label }}</span></td><td class="note-cell">{{ stop.note }}</td></tr>
+    {% else %}<tr><td colspan="7" class="empty">没有符合条件的站点。</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</main>
+{% endblock %}

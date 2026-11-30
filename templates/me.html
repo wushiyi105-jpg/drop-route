@@ -1,8 +1,10 @@
 {% extends "base.html" %}
-{% block title %}个人主页 · {{ p.name }}{% endblock %}
+{% block title %}本机 · {{ p.name }}{% endblock %}
 {% block body %}
 <main class="shell narrow">
-  <section class="hero small"><span class="rule">个人主页</span><h1>{{ settings.display_name }}</h1><p class="deck">本机身份。只有自己能打开这份记录与设置。</p></section>
-  <section class="pad"><label class="kv"><b>身份</b><span>{{ settings.display_name }}</span></label><label class="kv"><b>默认单位</b><span>{{ settings.unit }}</span></label><a class="btn ghost" href="/app/settings">编辑设置</a></section>
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>本机</b></div>
+  <section class="page-head compact"><div><span class="rule">本机身份</span><h1>{{ settings.display_name }}</h1><p class="deck">这是单机调度台，没有账号体系；文件和数据都在本机。</p></div></section>
+  <div class="kv-grid panel"><div><span>显示名</span><b>{{ settings.display_name }}</b></div><div><span>默认单位</span><b>{{ settings.unit }}</b></div><div><span>模型</span><b>{{ '已配置' if settings.ai.base_url and settings.ai.model and settings.ai.api_key_ciphertext else '未配置' }}</b></div></div>
+  <div class="inline-actions"><a class="btn" href="/app/settings">编辑设置</a><a class="btn ghost" href="/app/exports">导出当前批次</a></div>
 </main>
 {% endblock %}

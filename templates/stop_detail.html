@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}{{ data.stop.name }} · 站点{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><a href="/app/stops">站点</a><span>/</span><b>{{ data.stop.code }}</b></div>
+  <section class="page-head compact">
+    <div><span class="rule">{{ data.stop.code }} · {{ data.stop.window }} · {{ data.stop.demand_kg }}kg · 优先级 {{ data.stop.priority_label }}</span><h1>{{ data.stop.name }}</h1><p class="deck">{{ data.stop.address }}</p></div>
+    <div class="head-actions"><span class="badge {{ data.stop.state_tone }}">{{ data.stop.state_label }}</span><a class="btn ghost small" href="/app/stops?batch={{ data.batch.id }}">回站点列表</a></div>
+  </section>
+  {% if notice %}<div class="notice" role="status">{{ notice }}</div>{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+  <div class="detail-grid">
+    <section class="main-panel">
+      <div class="panel-head"><div><span class="eyebrow">执行信息</span><h2>这一站怎么送</h2></div><span class="mono">{{ data.revision.id if data.revision else '—' }}</span></div>
+      <div class="kv-grid">
+        <div><span>地址 / 卸货口</span><b>{{ data.stop.address }}</b></div>
+        <div><span>时段</span><b class="mono">{{ data.stop.window }}</b></div>
+        <div><span>应送重量</span><b>{{ data.stop.demand_kg }}kg</b></div>
+        <div><span>现场联系人</span><b>{{ data.stop.contact or '未登记' }}</b></div>
+        <div><span>当前队伍</span><b>{{ data.stop.team_code or '未排' }}{% if data.stop.sequence %} · 第 {{ data.stop.sequence }} 站{% endif %}</b></div>
+        <div><span>计划到达 / 离站</span><b class="mono">{{ data.stop.planned_arrival or '—' }} / {{ data.stop.planned_departure or '—' }}</b></div>
+      </div>
+      <div class="note-block"><span class="eyebrow">交付提示</span><p>{{ data.stop.note or '没有额外提示。' }}</p></div>
+      {% if data.stop.reschedule_to %}<div class="reschedule-banner"><span class="eyebrow">已改期</span><b>{{ data.stop.reschedule_to }}</b><p>这一站已从当前路线移出；重排或改期回今天后再回执。</p></div>{% endif %}
+      {% if data.stop.reason %}
+        <div class="reason-box"><span class="badge bad">{{ data.stop.reason.reason_code }}</span><h3>为什么没排上</h3><p>{{ data.stop.reason.reason_text }}</p><p class="fine">可改期、拆单、换尾板车，或先修好时长矩阵再重排。系统不会把装不下的站硬塞给领队。</p></div>
+      {% endif %}
+
+      {% if data.stop.assignment and data.stop.state in ['planned','partial','delivered','failed'] %}
+      <section class="form-card inset">
+        <div class="panel-head"><div><span class="eyebrow">实送回执</span><h2>登记这一站的结果</h2></div><span class="fine">会生成新的 revision</span></div>
+        <form method="post" action="/app/stops/{{ data.stop.id }}/receipt">
+          <input type="hidden" name="base_revision" value="{{ data.batch.revision }}">
+          <div class="form-grid">
+            <label class="field"><span>结果</span><select name="status"><option value="delivered" {{ 'selected' if data.stop.state == 'delivered' else '' }}>全部送达</option><option value="partial" {{ 'selected' if data.stop.state == 'partial' else '' }}>部分送达</option><option value="failed">未送达</option></select></label>
+            <label class="field"><span>实送重量（kg）</span><input name="delivered_kg" inputmode="decimal" value="{{ data.stop.receipt.delivered_kg if data.stop.receipt and data.stop.receipt.status != 'rescheduled' else data.stop.demand_kg }}"></label>
+            <label class="field wide"><span>回执备注</span><textarea name="note" rows="3" placeholder="例如：少 1 箱，补送单已开；或门岗无人接收。">{{ data.stop.receipt.note if data.stop.receipt and data.stop.receipt.status != 'rescheduled' else '' }}</textarea></label>
+            <label class="field"><span>记录人</span><input name="recorded_by" value="{{ data.stop.receipt.recorded_by if data.stop.receipt else '调度台' }}"></label>
+          </div>
+          <div class="form-actions"><button class="btn" type="submit">保存实送</button><span class="fine">全部送达时实送重量必须等于 {{ data.stop.demand_kg }}kg；少送请选部分送达。</span></div>
+        </form>
+      </section>
+      {% endif %}
+
+      {% if data.stop.assignment %}
+      <section class="form-card inset">
+        <div class="panel-head"><div><span class="eyebrow">改期</span><h2>今天送不了，改到哪天</h2></div></div>
+        <form method="post" action="/app/stops/{{ data.stop.id }}/reschedule">
+          <input type="hidden" name="base_revision" value="{{ data.batch.revision }}">
+          <div class="form-grid"><label class="field"><span>改期到</span><input name="reschedule_to" placeholder="2026-12-02 09:00-11:00" value="{{ data.stop.reschedule_to }}"></label><label class="field wide"><span>改期原因</span><textarea name="note" rows="2" placeholder="例如：电梯临时封控，物业要求改次日。"></textarea></label></div>
+          <div class="form-actions"><button class="btn ghost" type="submit">登记改期</button></div>
+        </form>
+      </section>
+      {% endif %}
+    </section>
+
+    <aside class="side-panel">
+      <section class="side-card"><div class="panel-head"><div><span class="eyebrow">回执历史</span><h2>记录</h2></div></div>
+        <div class="timeline">{% for receipt in data.receipts %}<div class="timeline-row"><span class="badge {{ 'good' if receipt.status == 'delivered' else 'warn' if receipt.status == 'partial' else 'bad' }}">{{ receipt.status }}</span><div><b>{{ receipt.delivered_kg }}/{{ data.stop.demand_kg }}kg</b><small>{{ receipt.recorded_by }} · {{ receipt.recorded_at[:16].replace('T',' ') }}</small><p>{{ receipt.note }}</p></div></div>{% else %}<p class="empty">还没有回执。</p>{% endfor %}</div>
+      </section>
+      <section class="side-card"><span class="eyebrow">路线上下文</span><p>当前版本 <b>{{ data.revision.id if data.revision else '—' }}</b>，批次 revision <b>r{{ data.batch.revision }}</b>。页面放久了提交会得到 409，刷新后重试即可。</p><a class="side-link" href="/app/routes/{{ data.revision.id if data.revision else '' }}">查看整条路线 →</a></section>
+    </aside>
+  </div>
+</main>
+{% endblock %}

@@ -1,5 +1,22 @@
 # 变更记录
 
+## 0.1.2 · 2026-12-01
+
+- 从 v0.1.1 的「采购配送差异器」重做为社区物资派发路线工作台：批次 → 站点时段 → 容量排线 → 人工确认 → 领队任务页 → 实送/改期回执 → 可复核导出。
+- 新增 12 站、2 队、3 条回执的种子批次 `DR-261201`；当前 `R-003` 已确认，9 站已排、3 站未排，已排 855/1450kg。
+- 新增纯函数排线 `domain/route.py`：时段、班次、容量、单站上限、旅行时长矩阵、`priority`/`window` 策略和 6 类未排原因。
+- 新增 `batches`、`teams`、`stops`、`route_revisions`、`route_stops`、`route_unassigned`、`delivery_receipts`、`activity_log`、`assistant_drafts` 表；保留旧 `records` 和 `/legacy`。
+- 新增工作台、批次、站点、路线、领队、回执、导出、AI、设置、个人、帮助、404/409/400 页面；1280/900/700/430 响应式。
+- 新增真实导出：路线 CSV/Markdown、领队单、回执 CSV、`check.json`、批次清单、`SHA256SUMS.txt` 和固定顺序/时间戳 ZIP。
+- 新增 AI 字段候选：手机号/邮箱本地脱敏、字段白名单、每条待确认；Key 仍以 Fernet 密文本机保存。
+- 修复旧页面 `base_revision=0` 被当成“不校验”的问题；所有写操作直接传 revision，旧页面返回 409。
+- 修正 `S-003` 的未排文案为「最早 10:19 开始卸货、10:31 完成，晚于截止 10:30」。
+- 新增 `unplanned` 未排原因：新登记但尚未排入当前版本的站点会明确显示「尚未排入当前版本」。
+- 路线 CSV 增加 `contact` 掩码列；批量页新增未排站点与原因区。
+- 新增多阶段 Dockerfile、GHCR 推送、Release 证据包、mypy/pip-audit/coverage CI 和旧 `records` 库迁移测试。
+- 真实浏览器证据：20 张 1280/768/390/360 截图、真实 409、15 帧 390×844 GIF；四宽度 `scrollWidth == innerWidth`。
+- 边界：真实模型连接、真实用户试用、Safari/旧安卓、弱网仍需实测；本轮未调用真实模型 Key。
+
 ## 0.1.1 · 2026-11-29
 
 - 新增独立模型设置页 `/app/settings/ai`：OpenAI 兼容 Base URL、模型名、Key；Key 以 Fernet 密文本机保存，页面只显示末四位。

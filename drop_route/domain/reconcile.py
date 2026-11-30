@@ -1,4 +1,4 @@
-"""领域出口：保留 run 与本地助手规则。"""
+"""领域出口：保留旧 run 与本地助手规则。"""
 from __future__ import annotations
 
 from typing import Any

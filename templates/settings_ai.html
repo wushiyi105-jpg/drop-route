@@ -1,41 +1,27 @@
 {% extends "base.html" %}
 {% block title %}模型设置 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">模型设置 · 只存本机</p>
-  <h1>接自己的模型，Key 不落明文。</h1>
-  <p class="lede">支持 OpenAI 兼容的 /chat/completions。保存只写加密设置，不发请求；测试连接才发一次最小请求。</p>
-</section>
-
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>当前状态</h2><a class="textlink" href="/app/assistant">去 AI 助手</a></div>
-    <dl class="kv">
-      <dt>状态</dt><dd>{% if ai.configured %}已配置{% else %}未配置完整{% endif %}</dd>
-      <dt>Base URL</dt><dd>{{ ai.base_url or '未填写' }}</dd>
-      <dt>模型</dt><dd>{{ ai.model or '未填写' }}</dd>
-      <dt>Key</dt><dd>{{ ai.key_mask }}</dd>
-      <dt>最近测试</dt><dd>{% if ai.verified %}通过 {{ ai.last_test_at }}{% elif ai.last_test_error %}<span class="bad">{{ ai.last_test_error }}</span>{% else %}未验证{% endif %}</dd>
-    </dl>
-    <p class="muted">真实模型连接需你提供自己的 Key；本项目不会用开发者 Key 代验。</p>
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-    {% if saved %}<p class="notice ok">已保存；尚未测试连接。</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <h2>替换配置</h2>
-    <form method="post" action="/app/settings/ai">
-      <label>Base URL<input name="base_url" value="{{ ai.base_url }}" placeholder="https://api.example.com/v1"></label>
-      <label>模型名<input name="model" value="{{ ai.model }}" placeholder="model-name"></label>
-      <label>API Key<input name="api_key" type="password" autocomplete="off" placeholder="留空表示保留现有 Key"></label>
-      <div class="actionline"><button class="btn" type="submit">保存配置</button></div>
-    </form>
-    <form method="post" action="/app/settings/ai/test">
-      <div class="actionline"><button class="btn ghost" type="submit">测试连接</button></div>
-    </form>
-    <form method="post" action="/app/settings/ai/delete-key" onsubmit="return confirm('删除已保存的模型 Key？')">
-      <div class="actionline"><button class="btn danger" type="submit">删除 Key</button></div>
-    </form>
-  </article>
-</section>
+<main class="shell narrow">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><a href="/app/settings">设置</a><span>/</span><b>模型</b></div>
+  <section class="page-head compact"><div><span class="rule">OpenAI 兼容 /chat/completions</span><h1>接自己的模型</h1><p class="deck">保存只写加密设置，不发请求；测试连接才发一次最小请求。Key 不会出现在日志和页面。</p></div><span class="badge {{ 'good' if ai.configured else 'warn' }}">{{ '已配置' if ai.configured else '未配置完整' }}</span></section>
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  {% if saved %}<div class="notice">已保存；尚未测试连接。</div>{% endif %}
+  {% if ai.verified %}<div class="notice">最近测试通过：{{ ai.last_test_at }}</div>{% elif ai.last_test_error %}<div class="alert">{{ ai.last_test_error }}</div>{% endif %}
+  <div class="settings-grid">
+    <section class="form-card">
+      <div class="panel-head"><div><span class="eyebrow">替换配置</span><h2>Base URL、模型、Key</h2></div></div>
+      <form method="post" action="/app/settings/ai">
+        <label class="field"><span>Base URL</span><input name="base_url" value="{{ ai.base_url }}" placeholder="https://api.example.com/v1"></label>
+        <label class="field"><span>模型名</span><input name="model" value="{{ ai.model }}" placeholder="model-name"></label>
+        <label class="field"><span>API Key</span><input name="api_key" type="password" autocomplete="off" placeholder="留空表示保留现有 Key"></label>
+        <div class="form-actions"><button class="btn" type="submit">保存配置</button></div>
+      </form>
+      <div class="inline-actions"><form method="post" action="/app/settings/ai/test"><button class="btn ghost" type="submit">测试连接</button></form><form method="post" action="/app/settings/ai/delete-key" onsubmit="return confirm('删除已保存的模型 Key？')"><button class="btn danger" type="submit">删除 Key</button></form></div>
+    </section>
+    <aside class="side-panel">
+      <section class="side-card"><span class="eyebrow">当前状态</span><h2>{{ ai.model or '未设置模型' }}</h2><p>{{ ai.base_url or '还没有 Base URL' }}</p><p class="fine">Key：{{ ai.key_mask }}<br>{% if ai.verified %}最近测试通过{% elif ai.last_test_error %}{{ ai.last_test_error }}{% else %}尚未测试{% endif %}</p></section>
+      <section class="side-card tip-card"><span class="eyebrow">边界</span><p>模型只做字段候选；地址、时段、重量仍要人工核对。真实模型需要你自己的 Key，开发者不代验。</p></section>
+    </aside>
+  </div>
+</main>
 {% endblock %}

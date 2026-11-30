@@ -51,10 +51,10 @@ class OpenAICompatibleClient:
             raise ModelError("protocol", "模型返回不是 OpenAI 兼容格式") from exc
         return {"content": content}
 
-    def propose_fields(self, text: str) -> dict[str, Any]:
+    def propose_fields(self, text: str, task: str = "stop") -> dict[str, Any]:
         result = self._request([
             {"role": "system", "content": self._prompt()},
-            {"role": "user", "content": text},
+            {"role": "user", "content": f"任务：{task}\n{text}"},
         ])
         content = result["content"]
         if not isinstance(content, str) or not content.strip():

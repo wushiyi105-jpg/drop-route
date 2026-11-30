@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ team.team_name }} · 领队任务页{% endblock %}
+{% block body %}
+<main class="shell team-shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><a href="/app/teams">队伍</a><span>/</span><b>{{ team.team_code }}</b></div>
+  <section class="team-hero" style="--team:{{ team.color }}">
+    <div>
+      <span class="eyebrow">{{ data.batch.dispatch_date }} · {{ data.batch.depot_name }} · {{ data.revision.id }}</span>
+      <h1>{{ team.team_name }}<small>{{ team.team_code }}</small></h1>
+      <p>{{ team.vehicle }} · 领队 {{ team.leader_name }} {{ team.leader_phone }} · 班次 {{ team.shift_start }}–{{ team.shift_end }}</p>
+    </div>
+    <div class="team-hero-load"><span>载重</span><b>{{ team.load_kg }}<small>/{{ team.capacity_kg }}kg</small></b><div class="capacity"><span style="width:{{ (100 * team.load_kg / team.capacity_kg)|round(1) }}%"></span></div></div>
+  </section>
+  {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+
+  <section class="next-card">
+    <span class="eyebrow">下一站</span>
+    {% if team.next_stop %}
+      <div class="next-main"><div><h2>{{ team.next_stop.name }}</h2><p>{{ team.next_stop.address }}</p></div><div class="next-time"><b>{{ team.next_stop.planned_arrival }}</b><span>{{ team.next_stop.window }}</span></div></div>
+      <div class="next-meta"><span>{{ team.next_stop.demand_kg }}kg · 优先级 {{ team.next_stop.priority_label }}</span><a class="btn small" href="/app/stops/{{ team.next_stop.id }}">登记这一站</a></div>
+      <p class="fine">{{ team.next_stop.note }}</p>
+    {% else %}
+      <h2>本队已无待送站点</h2><p>已送 {{ team.done_count }}/{{ team.stop_count }} 站；有异常回调度台。</p>
+    {% endif %}
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><span class="eyebrow">任务顺序</span><h2>今天这条线</h2></div><span class="muted-text">{{ team.stop_count }} 站 · 末站 {{ team.last_departure or '—' }}</span></div>
+    <ol class="mobile-route">
+      {% for stop in team.stops %}
+      <li class="mobile-stop state-{{ stop.state }}">
+        <span class="seq">{{ stop.sequence }}</span>
+        <div class="mobile-stop-main">
+          <div class="mobile-stop-head"><b>{{ stop.name }}</b><span class="badge {{ stop.state_tone }}">{{ stop.state_label }}</span></div>
+          <p>{{ stop.code }} · {{ stop.window }} · {{ stop.demand_kg }}kg</p>
+          <p class="fine">{{ stop.address }}</p>
+          {% if stop.receipt %}<p class="receipt-note">{{ stop.receipt_label }} {{ stop.receipt.delivered_kg }}kg{% if stop.receipt.note %} · {{ stop.receipt.note }}{% endif %}</p>{% endif %}
+          <div class="mobile-stop-actions"><a href="/app/stops/{{ stop.id }}">查看 / 回执 →</a><span class="mono">{{ stop.planned_arrival }}–{{ stop.planned_departure }}</span></div>
+        </div>
+      </li>
+      {% else %}<li class="empty">本队暂无站点。</li>{% endfor %}
+    </ol>
+  </section>
+  <div class="print-note fine">本页可打印；联系方式只显示掩码。遇到封路、没人接收或重量不符，回调度台登记改期或异常，不要自行改路线。</div>
+</main>
+{% endblock %}

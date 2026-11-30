@@ -1,0 +1,5 @@
+{% extends "base.html" %}
+{% block title %}版本冲突 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow"><section class="empty-state conflict"><span class="eyebrow">409 · 版本冲突</span><h1>这页放久了</h1><p>{{ message or '另一个操作已经推进了批次 revision。' }}</p><p class="fine">刷新后按当前版本重试；没有覆盖任何已保存的数据。</p><div class="inline-actions"><a class="btn" href="{{ back or '/app' }}">刷新当前页</a><a class="btn ghost" href="/app">回工作台</a></div></section></main>
+{% endblock %}

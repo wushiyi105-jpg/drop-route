@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}实送回执 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>回执</b></div>
+  <section class="page-head compact"><div><span class="rule">{{ data.batch.code if data.batch else '—' }} · {{ data.revision.id if data.revision else '—' }}</span><h1>实送回执</h1><p class="deck">全部送达、部分送达、未送达和改期都留痕；每条回执都带记录人和时间。</p></div><a class="btn ghost small" href="/app/stops?state=partial">看部分送达</a></section>
+  <div class="panel"><div class="table-wrap"><table class="route-table"><thead><tr><th>站点</th><th>队伍</th><th>结果</th><th>实送 / 应送</th><th>记录人</th><th>时间</th><th>备注</th></tr></thead><tbody>
+    {% for receipt in receipts %}<tr><td><a href="/app/stops/{{ receipt.stop_id }}">{{ receipt.stop.code if receipt.stop else receipt.stop_id }} {{ receipt.stop.name if receipt.stop else '' }}</a></td><td>{{ receipt.team_id }}</td><td><span class="badge {{ 'good' if receipt.status == 'delivered' else 'warn' if receipt.status == 'partial' else 'bad' }}">{{ receipt.status }}</span></td><td class="num">{{ receipt.delivered_kg }}/{{ receipt.stop.demand_kg if receipt.stop else '—' }}kg</td><td>{{ receipt.recorded_by }}</td><td class="mono">{{ receipt.recorded_at[:16].replace('T',' ') }}</td><td class="note-cell">{{ receipt.note }}</td></tr>{% else %}<tr><td colspan="7" class="empty">还没有回执。</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</main>
+{% endblock %}

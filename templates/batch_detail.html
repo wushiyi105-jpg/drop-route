@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ data.batch.name if data.batch else '批次' }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><a href="/app/batches">批次</a><span>/</span><b>{{ data.batch.code if data.batch else '—' }}</b></div>
+  {% if not data.batch %}<section class="empty-state"><h1>批次不存在</h1><a class="btn" href="/app/batches">回去</a></section>{% else %}
+  <section class="page-head compact">
+    <div><span class="rule">{{ data.batch.dispatch_date }} · {{ data.batch.depot_name }}</span><h1>{{ data.batch.name }}</h1><p class="deck">{{ data.batch.code }} · r{{ data.batch.revision }} · {{ data.summary }}</p></div>
+    <div class="head-actions"><a class="btn ghost small" href="/app">回工作台</a><a class="btn ghost small" href="/app/batches/{{ data.batch.id }}/stops/new">登记站点</a><form method="post" action="/app/batches/{{ data.batch.id }}/plan"><input type="hidden" name="base_revision" value="{{ data.batch.revision }}"><input type="hidden" name="strategy" value="priority"><button class="btn small" type="submit">重排</button></form></div>
+  </section>
+  {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+  <div class="workspace">
+    <section class="main-panel">
+      <div class="panel-head"><div><span class="eyebrow">站点清单</span><h2>{{ data.totals.stops }} 个收货点</h2></div><a class="side-link" href="/app/stops?batch={{ data.batch.id }}">筛选站点 →</a></div>
+      <div class="table-wrap"><table class="route-table"><thead><tr><th>站点</th><th>时段</th><th>重量</th><th>优先</th><th>路线</th><th>状态</th></tr></thead><tbody>
+        {% for stop in data.stops %}<tr><td><a href="/app/stops/{{ stop.id }}"><b>{{ stop.code }} {{ stop.name }}</b></a><small>{{ stop.address }}</small></td><td class="mono">{{ stop.window }}</td><td class="num">{{ stop.demand_kg }}kg</td><td>{{ stop.priority_label }}</td><td>{{ stop.team_code or '—' }}{% if stop.sequence %} · 第 {{ stop.sequence }} 站{% endif %}</td><td><span class="badge {{ stop.state_tone }}">{{ stop.state_label }}</span></td></tr>
+        {% endfor %}
+      </tbody></table></div>
+      {% if data.unassigned %}
+      <section class="unassigned-card">
+        <div class="panel-head"><div><span class="eyebrow">待处理</span><h2>{{ data.totals.unassigned_stops }} 站未排</h2></div><span class="mono">{{ data.totals.total_demand_kg - data.totals.assigned_kg }}kg</span></div>
+        <ul class="reason-list">{% for stop in data.unassigned %}<li><a href="/app/stops/{{ stop.id }}"><b>{{ stop.code }} {{ stop.name }}</b></a><span>{{ stop.reason.reason_text if stop.reason else '未记录原因' }}</span></li>{% endfor %}</ul>
+      </section>
+      {% endif %}
+    </section>
+    <aside class="side-panel">
+      <section class="side-card"><div class="panel-head"><div><span class="eyebrow">版本</span><h2>路线记录</h2></div></div>
+        <div class="version-list">{% for revision in data.revisions %}<a class="version-row" href="/app/routes/{{ revision.id }}"><span><b>{{ revision.id }}</b><small>r{{ revision.revision_no }} · {{ revision.strategy }}</small></span><span class="badge {{ 'good' if revision.status == 'confirmed' else 'warn' }}">{{ '已确认' if revision.status == 'confirmed' else ('已替代' if revision.status == 'superseded' else '草案') }}</span></a>{% endfor %}</div>
+      </section>
+      <section class="side-card"><span class="eyebrow">结果物</span><p>本批可导出路线单、领队单、回执表和批次 ZIP。导出只读当前已确认版本。</p><a class="btn ghost small" href="/app/exports">去导出</a></section>
+    </aside>
+  </div>
+  {% endif %}
+</main>
+{% endblock %}

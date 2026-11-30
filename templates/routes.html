@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}路线版本 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>路线</b></div>
+  <section class="page-head compact"><div><span class="rule">{{ data.batch.code if data.batch else '—' }} · 当前 r{{ data.batch.revision if data.batch else '—' }}</span><h1>路线版本</h1><p class="deck">每次重排都留一个版本。确认后的版本进入领队任务页，旧版本只作为对照。</p></div><a class="btn ghost small" href="/app">回工作台</a></section>
+  {% if notice %}<div class="notice">{{ notice }}</div>{% endif %}
+  <div class="panel">
+    {% if data.revisions %}
+    <div class="version-list large">{% for revision in data.revisions %}
+      <a class="version-row" href="/app/routes/{{ revision.id }}">
+        <span class="version-id">{{ revision.id }}</span>
+        <span><b>r{{ revision.revision_no }} · {{ revision.strategy }}</b><small>{{ revision.notes }}</small></span>
+        <span class="badge {{ 'good' if revision.status == 'confirmed' else 'warn' }}">{{ '已确认' if revision.status == 'confirmed' else ('已替代' if revision.status == 'superseded' else '草案') }}</span>
+        <span class="muted-text">{{ revision.created_at[:16].replace('T',' ') }}</span>
+      </a>
+    {% endfor %}</div>
+    {% else %}<p class="empty">当前批次还没有路线版本。</p>{% endif %}
+  </div>
+</main>
+{% endblock %}

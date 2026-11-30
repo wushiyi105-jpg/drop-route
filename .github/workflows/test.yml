@@ -1,48 +1,254 @@
 name: test
-on: [push, pull_request]
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  UV_LINK_MODE: copy
+  UV_DEFAULT_INDEX: https://pypi.org/simple
+
 jobs:
-  test:
+  quality:
+    name: Python ${{ matrix.python-version }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.12"]
     steps:
       - uses: actions/checkout@v4
+
       - uses: astral-sh/setup-uv@v5
         with:
-          python-version: "3.12"
-      - run: uv sync --locked
-      - run: uv run ruff check .
-      - name: pytest with JUnit
+          python-version: ${{ matrix.python-version }}
+          enable-cache: true
+
+      - name: Install locked dependencies
+        run: uv sync --locked
+
+      - name: Lint
+        run: uv run ruff check .
+
+      - name: Type check
+        run: uv run mypy drop_route
+
+      - name: Dependency audit
+        if: matrix.python-version == '3.12'
+        run: uv run pip-audit
+
+      - name: Pytest with coverage and JUnit
         run: |
           set -o pipefail
-          uv run pytest -q --junitxml=pytest.xml 2>&1 | tee pytest.log
-      - name: Test counts
+          uv run pytest -q --cov=drop_route --cov-report=term-missing --cov-fail-under=70 --junitxml=pytest.xml 2>&1 | tee pytest.log
+
+      - name: JUnit summary
         if: always()
         run: |
           python - <<'PY'
           import os
           import xml.etree.ElementTree as ET
-          root = ET.parse('pytest.xml').getroot()
-          suites = [root] if root.tag == 'testsuite' else root.findall('testsuite')
-          tests = sum(int(s.get('tests', 0)) for s in suites)
-          failures = sum(int(s.get('failures', 0)) for s in suites)
-          errors = sum(int(s.get('errors', 0)) for s in suites)
-          skipped = sum(int(s.get('skipped', 0)) for s in suites)
+          from pathlib import Path
+
+          path = Path("pytest.xml")
+          if not path.exists():
+              print("pytest.xml missing")
+              raise SystemExit(0)
+          root = ET.parse(path).getroot()
+          suites = [root] if root.tag == "testsuite" else root.findall("testsuite")
+          tests = sum(int(s.get("tests", 0)) for s in suites)
+          failures = sum(int(s.get("failures", 0)) for s in suites)
+          errors = sum(int(s.get("errors", 0)) for s in suites)
+          skipped = sum(int(s.get("skipped", 0)) for s in suites)
           passed = tests - failures - errors - skipped
-          line = f'collected={tests} passed={passed} failed={failures} errors={errors} skipped={skipped}'
+          line = f"collected={tests} passed={passed} failed={failures} errors={errors} skipped={skipped}"
           print(line)
-          with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as out:
-              out.write(f'### drop-route pytest\n\ncommit `{os.environ["GITHUB_SHA"]}`\n\n`{line}`\n\n')
-              out.write('```xml\n')
-              out.write(open('pytest.xml', encoding='utf-8').read())
-              out.write('\n```\n')
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:
+              out.write(f"### drop-route / Python {os.environ.get('MATRIX_PYTHON', '')}\n\n")
+              out.write(f"commit `{os.environ['GITHUB_SHA']}`\n\n`{line}`\n\n")
+              out.write("```xml\n")
+              out.write(path.read_text(encoding="utf-8"))
+              out.write("\n```\n")
           PY
-      - name: JUnit log
+        env:
+          MATRIX_PYTHON: ${{ matrix.python-version }}
+
+      - name: Empty database migration and seed
+        run: |
+          rm -rf data
+          mkdir -p data
+          uv run alembic upgrade head
+          uv run python -m drop_route seed --reset
+          uv run python -m drop_route doctor
+          uv run python -m drop_route summary
+
+      - name: Export determinism and business assertions
+        run: |
+          uv run python -m drop_route export --out ci-export
+          uv run python -m drop_route export --out ci-export-2
+          uv run python - <<'PY'
+          import hashlib
+          import json
+          import zipfile
+          from pathlib import Path
+
+          base = Path("ci-export")
+          check = json.loads((base / "check.json").read_text(encoding="utf-8"))
+          assert check["version"] == "0.1.2", check
+          assert check["stops"] == 12, check
+          assert check["teams"] == 2, check
+          assert check["assigned"] == 9, check
+          assert check["unassigned"] == 3, check
+          assert check["total_demand_kg"] == 1450, check
+          assert check["assigned_kg"] == 855, check
+          assert check["states"] == {
+              "delivered": 1, "partial": 1, "planned": 6,
+              "rescheduled": 1, "unassigned": 3,
+          }, check
+          assert check["pending_review"] == ["S-003", "S-007", "S-012"], check
+          assert check["unassigned_reasons"] == {
+              "S-003": "window", "S-007": "capacity", "S-012": "oversize",
+          }, check
+
+          plan = (base / "route-plan.csv").read_text(encoding="utf-8")
+          assert "contact" in plan.splitlines()[0], plan.splitlines()[0]
+          assert "021-****3023" in plan
+          assert "13800001001" not in plan and "13800001003" not in plan
+          assert plan.count("\n") == 13, plan
+          assert (base / "SHA256SUMS.txt").read_text(encoding="utf-8").count("\n") == 7
+
+          with zipfile.ZipFile(base / "route-pack.zip") as archive:
+              names = archive.namelist()
+              assert "route-plan.csv" in names, names
+              assert "receipts.csv" in names, names
+              assert "check.json" in names, names
+              assert "SHA256SUMS.txt" in names, names
+          digest = hashlib.sha256((base / "route-pack.zip").read_bytes()).hexdigest()
+          digest2 = hashlib.sha256((Path("ci-export-2") / "route-pack.zip").read_bytes()).hexdigest()
+          assert digest == digest2, (digest, digest2)
+          print("export ok:", digest, sorted(p.name for p in base.iterdir()))
+          PY
+
+      - name: Upload test and export evidence
         if: always()
-        run: cat pytest.xml
-      - uses: actions/upload-artifact@v4
-        if: always()
+        uses: actions/upload-artifact@v4
         with:
-          name: pytest-report
+          name: evidence-py${{ matrix.python-version }}
           path: |
             pytest.xml
             pytest.log
-      - run: uv run alembic upgrade head
+            ci-export/
+          if-no-files-found: warn
+
+  docker:
+    name: Docker / health
+    runs-on: ubuntu-latest
+    needs: quality
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build image for smoke test
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: drop-route:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run container and check health
+        run: |
+          docker run -d --rm --name drop-route-ci -p 8000:8000 drop-route:ci
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:8000/health > health.json; then
+              break
+            fi
+            sleep 1
+          done
+          cat health.json
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          data = json.loads(Path("health.json").read_text())
+          assert data["status"] == "ok", data
+          assert data["version"] == "0.1.2", data
+          assert data["stops"] == 12, data
+          assert data["assigned"] == 9, data
+          assert data["unassigned"] == 3, data
+          assert data["receipts"] == 3, data
+          assert data["revision"] == 3, data
+          print("health ok", data)
+          PY
+          docker logs drop-route-ci | tail -n 30
+
+      - name: Stop smoke container
+        if: always()
+        run: docker rm -f drop-route-ci || true
+
+      - name: Log in to GHCR
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Image metadata
+        if: startsWith(github.ref, 'refs/tags/v')
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest
+
+      - name: Push tagged image
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+
+  release:
+    name: Release assets
+    runs-on: ubuntu-latest
+    needs: [quality, docker]
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build evidence archive
+        run: |
+          mkdir -p release
+          zip -r release/drop-route-${GITHUB_REF_NAME}.zip \
+            README.md README.en.md CHANGELOG.md LICENSE Dockerfile \
+            docs examples assets/shots assets/shots-metrics.json assets/demo.gif
+          sha256sum release/*.zip > release/drop-route-${GITHUB_REF_NAME}.sha256
+          cat release/*.sha256
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: false
+          body_path: docs/RELEASE_NOTES.md
+          files: |
+            release/drop-route-${{ github.ref_name }}.zip
+            release/drop-route-${{ github.ref_name }}.sha256

@@ -1,65 +1,31 @@
 {% extends "base.html" %}
-{% block title %}AI 助手 · {{ p.name }}{% endblock %}
+{% block title %}AI 字段草稿 · {{ p.name }}{% endblock %}
 {% block body %}
-<section class="pagehead">
-  <p class="eyebrow">AI 助手 · 只填字段，不代替提交</p>
-  <h1>让 AI 先整理，再核对提交。</h1>
-  <p class="lede">模型只从你给的原文里提字段；每条都标“待确认”，保存仍走原来的校验。没有配置模型时不会用本地规则假装 AI。</p>
-</section>
-
-<section class="grid two">
-  <article class="card">
-    <div class="cardhead"><h2>模型状态</h2><a class="textlink" href="/app/settings/ai">模型设置</a></div>
-    {% if ai.configured %}
-      <p class="status ok">已配置 · {{ ai.model }}{% if ai.verified %} · 已验证{% else %} · 待验证{% endif %}</p>
-      <p class="muted">Key：{{ ai.key_mask }}；保存不触发请求。</p>
-    {% else %}
-      <p class="status warn">尚未保存完整的 Base URL、模型名和 Key</p>
-      <p class="muted">先到模型设置保存并测试连接；也可以手动填写。</p>
-    {% endif %}
-    {% if error %}<p class="notice error">{{ error }}</p>{% endif %}
-  </article>
-
-  <article class="card">
-    <div class="cardhead"><h2>粘贴原文</h2><button class="btn ghost" type="button" id="fill-ai-sample">填入样例</button></div>
-    <form method="post" action="/app/assistant">
-      <label>原文
-        <textarea name="text" rows="9" placeholder="把订单、清单、备注或邮件原文粘在这里">{{ text }}</textarea>
-      </label>
-      <input type="hidden" name="sample" value="" id="ai-sample-value">
-      <div class="actionline">
-        <button class="btn" type="submit">提取字段</button>
-        <button class="btn ghost" type="button" id="fill-ai-blank">手动填写</button>
-      </div>
-    </form>
-  </article>
-</section>
-
-{% if proposal %}
-<section class="card">
-  <div class="cardhead"><h2>候选字段</h2><span class="pill warn">{{ proposal.summary }}</span></div>
-  <p class="muted">全部候选都需你核对；可直接回填后修改。模型不会自动保存。</p>
-  <div class="tablewrap"><table>
-    <thead><tr><th>字段</th><th>候选值</th><th>状态</th><th>来源</th></tr></thead>
-    <tbody>
-    {% for item in proposal.field_proposals %}
-      <tr><td>{{ item.label }}<br><span class="muted">{{ item.field }}</span></td><td><pre class="inline">{{ item.value }}</pre></td><td><span class="pill warn">{{ item.status }}</span></td><td>{{ item.source }}</td></tr>
-    {% endfor %}
-    </tbody>
-  </table></div>
-  {% if proposal.missing %}<div class="notice warn"><b>待确认</b><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
-  <div class="actionline">
-    <a class="btn" href="/app?draft={{ draft_id }}">回填到表单核对</a>
-    <a class="btn ghost" href="/app">手动填写</a>
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>AI 助手</b></div>
+  <section class="page-head compact"><div><span class="rule">只做字段候选</span><h1>把配送备注变成可核对的站点</h1><p class="deck">模型从备注提取站点、时段、重量和交付提示；手机号/邮箱先脱敏。保存、排线、回执仍由本地规则和人工决定。</p></div><span class="badge {{ 'good' if ai.configured else 'warn' }}">{{ '已配置模型' if ai.configured else '未配置模型' }}</span></section>
+  <div class="detail-grid">
+    <section class="main-panel">
+      <form class="form-card" method="post" action="/app/assistant">
+        <input type="hidden" name="batch_id" value="{{ batch.id if batch else '' }}">
+        <label class="field"><span>配送备注 / 群消息 / 电话记录</span><textarea name="text" rows="8" placeholder="粘贴原始备注，例如：&#10;晨光里社区，明天 8 点到 9 点半，米面 110 公斤，走东侧卸货口，值班台 021-****3021。">{{ text }}</textarea></label>
+        <div class="form-actions"><button class="btn" type="submit">提取字段候选</button><a class="btn ghost" href="/app/batches/{{ batch.id if batch else '' }}/stops/new?sample=1">直接手填样例</a><span class="fine">模型不会拿到完整手机号；页面只给候选。</span></div>
+      </form>
+      {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+      {% if proposal %}
+      <section class="panel inset">
+        <div class="panel-head"><div><span class="eyebrow">候选 / {{ proposal.model_label }}</span><h2>{{ proposal.summary }}</h2></div><span class="badge warn">待人工核对</span></div>
+        <div class="table-wrap"><table class="route-table"><thead><tr><th>字段</th><th>候选值</th><th>状态</th></tr></thead><tbody>{% for item in proposal.field_proposals %}<tr><td>{{ item.label }}</td><td>{{ item.value }}</td><td><span class="badge warn">{{ item.status }}</span></td></tr>{% endfor %}</tbody></table></div>
+        {% if proposal.missing %}<div class="reason-box"><h3>缺失 / 需要确认</h3><ul>{% for item in proposal.missing %}<li>{{ item }}</li>{% endfor %}</ul></div>{% endif %}
+        <div class="form-actions"><a class="btn" href="/app/batches/{{ batch.id if batch else '' }}/stops/new?draft={{ proposal.draft_id }}">带入新建站点</a><span class="fine">打开表单后再核对地址、时段和重量，保存前不会进入路线。</span></div>
+      </section>
+      {% endif %}
+    </section>
+    <aside class="side-panel">
+      <section class="side-card"><span class="eyebrow">连接状态</span><h2>{{ ai.model or '未设置模型' }}</h2><p>{{ ai.base_url or '还没有 Base URL' }}</p><p class="fine">Key：{{ ai.key_mask }}{% if ai.verified %} · 最近测试通过{% elif ai.last_test_error %} · {{ ai.last_test_error }}{% endif %}</p><a class="btn ghost small" href="/app/settings/ai">模型设置</a></section>
+      <section class="side-card"><div class="panel-head"><div><span class="eyebrow">草稿历史</span><h2>最近的提取</h2></div></div><div class="version-list">{% for draft in drafts %}<a class="version-row" href="/app/batches/{{ batch.id if batch else '' }}/stops/new?draft={{ draft.id }}"><span><b>{{ draft.id }}</b><small>{{ draft.created_at[:16].replace('T',' ') }} · {{ draft.model_label }}</small></span><span class="side-link">带入 →</span></a>{% else %}<p class="empty">还没有草稿。</p>{% endfor %}</div></section>
+      <section class="side-card tip-card"><span class="eyebrow">失败时</span><p>模型没配好、超时或返回空内容时，不会生成半截站点。直接手填，或到设置里测试连接；正式路线永远由本地规则重算。</p></section>
+    </aside>
   </div>
-</section>
-{% endif %}
-<script>
-const AI_SAMPLE = {{ p.sample | tojson }};
-document.getElementById('fill-ai-sample')?.addEventListener('click', () => {
-  const text = Object.entries(AI_SAMPLE).map(([k, v]) => `${k}: ${v}`).join('\n\n');
-  document.querySelector('textarea[name="text"]').value = text;
-});
-document.getElementById('fill-ai-blank')?.addEventListener('click', () => { location.href = '/app'; });
-</script>
+</main>
 {% endblock %}

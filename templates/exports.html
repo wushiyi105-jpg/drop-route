@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}导出 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>导出</b></div>
+  <section class="page-head compact"><div><span class="rule">{{ data.batch.code if data.batch else '—' }} · {{ data.revision.id if data.revision else '—' }}</span><h1>带走这一批的结果</h1><p class="deck">路线单给调度，领队单可打印或离线打开，回执表给财务/复盘，ZIP 是同一版本的整包。</p></div><a class="btn small" href="/app/exports/route-pack.zip">下载批次 ZIP</a></section>
+  <div class="export-grid">
+    <section class="panel">
+      <div class="panel-head"><div><span class="eyebrow">文件清单</span><h2>{{ files|length }} 个文件</h2></div><span class="fine">由当前路线版本生成</span></div>
+      <div class="file-list">
+        {% for file in files %}
+        <a class="file-row" href="/app/exports/{{ file.name }}">
+          <span class="file-name">{{ file.name }}</span>
+          <span class="file-size">{{ file.bytes }} B</span>
+          <span class="file-hash">{{ file.sha256[:16] }}…</span>
+          <span class="side-link">下载 →</span>
+        </a>
+        {% endfor %}
+      </div>
+    </section>
+    <aside class="side-panel">
+      <section class="side-card"><span class="eyebrow">口径</span><h2>{{ data.totals.assigned_stops if data.totals else '—' }} 站已排 / {{ data.totals.unassigned_stops if data.totals else '—' }} 站未排</h2><p>路线依据是 `data/travel_matrix.csv` 的本地时长矩阵，每站服务 12 分钟，出车前装车 10 分钟；不是实时导航。</p><p class="fine">导出只包含掩码联系方式；完整联系方式不进入 CSV/Markdown。</p></section>
+      <section class="side-card"><span class="eyebrow">版本</span><p>当前批次 revision <b>r{{ data.batch.revision if data.batch else '—' }}</b>，路线 <b>{{ data.revision.id if data.revision else '—' }}</b>。重新生成路线后，旧导出仍可下载对照。</p><a class="side-link" href="/app/routes/{{ data.revision.id if data.revision else '' }}">检查路线 →</a></section>
+    </aside>
+  </div>
+</main>
+{% endblock %}

@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}旧版记录 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>旧版记录</b></div>
+  <section class="page-head compact"><div><span class="rule">兼容留存</span><h1>旧版 CSV 记录</h1><p class="deck">这些是 v0.1.1 运行过的结果，只用于回访；新版路线不读它们。</p></div><a class="btn ghost small" href="/legacy">再跑一单</a></section>
+  <div class="panel"><div class="table-wrap"><table class="route-table"><thead><tr><th>记录</th><th>状态</th><th>摘要</th><th>时间</th><th></th></tr></thead><tbody>
+    {% for record in records %}<tr><td class="mono">{{ record.id }}</td><td><span class="badge {{ 'good' if record.status == 'ok' else 'warn' }}">{{ record.status }}</span></td><td>{{ record.summary }}</td><td class="mono">{{ record.created_at[:16].replace('T',' ') }}</td><td><a class="side-link" href="/app/records/{{ record.id }}">打开 →</a></td></tr>{% else %}<tr><td colspan="5" class="empty">还没有旧版记录。</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</main>
+{% endblock %}

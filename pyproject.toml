@@ -1,26 +1,34 @@
 [project]
 name = "drop-route"
-version = "0.1.1"
-description = "采购配送路线：对齐采购单与送货单，按箱规换算并导出差异。"
+version = "0.1.2"
+description = "Drop Route：社区物资派发路线工作台，按时段、载重与时长矩阵排线。"
 readme = "README.md"
 requires-python = ">=3.10"
 license = {text = "MIT"}
-authors = [{name = "shiyi"}]
+authors = [{name = "大钊"}]
 dependencies = [
   "fastapi>=0.115,<1",
   "uvicorn>=0.30,<1",
   "jinja2>=3.1,<4",
-  "sqlalchemy>=2.0,<3",
+  "sqlalchemy>=2.0.58,<3",
   "alembic>=1.13,<2",
   "pydantic>=2.7,<3",
   "python-multipart>=0.0.9,<1",
   "typer>=0.12,<1",
-  "cryptography>=42,<47",
+  "cryptography>=50,<51",
   "httpx>=0.27,<1",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8,<9", "httpx>=0.27,<1", "ruff>=0.6,<1"]
+dev = [
+  "pytest>=9.2,<10",
+  "pytest-cov>=6.3,<7",
+  "httpx>=0.27,<1",
+  "ruff>=0.6,<1",
+  "mypy>=1.14,<2",
+  "pip-audit>=2.8,<3",
+  "filelock>=4.2.1; python_version >= '3.11'",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -32,6 +40,7 @@ packages = ["drop_route"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+filterwarnings = ["ignore::DeprecationWarning"]
 
 [tool.ruff]
 line-length = 120
@@ -40,3 +49,10 @@ target-version = "py310"
 [tool.ruff.lint]
 select = ["E", "F", "I"]
 ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+check_untyped_defs = true
+warn_redundant_casts = true
+warn_unused_ignores = true

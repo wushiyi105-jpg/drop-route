@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}登记站点 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><a href="/app/batches/{{ batch.id }}">{{ batch.code }}</a><span>/</span><b>登记站点</b></div>
+  <section class="page-head compact"><div><span class="rule">新增收货点</span><h1>登记一个站点</h1><p class="deck">先登记事实，再重排路线。时段冲突和容量不够由本地规则判断，不会偷偷丢掉。</p></div><a class="btn ghost small" href="?sample=1">填入样例</a></section>
+  {% if draft %}<div class="notice">已带入 AI 草稿 {{ draft.id }}；请逐项核对，尤其是地址、时段和重量。</div>{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <form class="form-card" method="post" action="/app/batches/{{ batch.id }}/stops/new">
+    <input type="hidden" name="base_revision" value="{{ base_revision }}">
+    <div class="form-grid">
+      {% for field in p.fields %}
+      <label class="field {{ 'wide' if field.name in ['address','note'] else '' }}"><span>{{ field.label }}{% if field.name in ['name','address','window_start','window_end','demand_kg'] %}<em>*</em>{% endif %}</span>
+        {% if field.name == 'note' %}<textarea name="{{ field.name }}" rows="{{ field.rows|default(3) }}" placeholder="{{ field.placeholder }}">{{ values.get(field.name, '') }}</textarea>
+        {% elif field.name == 'priority' %}<select name="priority"><option value="high" {{ 'selected' if values.get('priority') in ['high','高'] else '' }}>高</option><option value="mid" {{ 'selected' if values.get('priority') in ['mid','中',''] else '' }}>中</option><option value="low" {{ 'selected' if values.get('priority') in ['low','低'] else '' }}>低</option></select>
+        {% else %}<input name="{{ field.name }}" value="{{ values.get(field.name, '') }}" placeholder="{{ field.placeholder }}" {{ 'inputmode=decimal' if field.name == 'demand_kg' else '' }}>{% endif %}
+      </label>
+      {% endfor %}
+    </div>
+    <div class="form-actions"><button class="btn" type="submit">保存站点</button><a class="btn ghost" href="/app/stops?batch={{ batch.id }}">取消</a><span class="fine">保存只新增站点；回到工作台点“重排今天的路线”才会进入路线。</span></div>
+  </form>
+</main>
+{% endblock %}

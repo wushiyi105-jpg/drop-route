@@ -1,47 +1,53 @@
 """产品配置：文案、字段、样例和主题只在这里改。"""
 
 PRODUCT = {
-  "name": "Drop Route",
-  "scope": "local",
-  "slug": "drop-route",
-  "pkg": "drop_route",
-  "cn": "配送路线",
-  "kicker": "站点、时段与实送回执",
-  "headline": "这一队今天先到哪站，几点到。",
-  "deck": "按容量和时段给站点排队；装不下或时段冲突的站不硬塞，写明原因交给负责人改期。",
-  "action": "排定配送路线",
-  "steps": [
-    "导入站点与队伍",
-    "按时段和容量排线",
-    "登记实送或改期"
-  ],
-  "fields": [
-    {
-      "name": "stops",
-      "label": "站点（stop,window,kg,priority）",
-      "rows": 13
+    "name": "Drop Route",
+    "version": "0.1.2",
+    "scope": "local",
+    "slug": "drop-route",
+    "pkg": "drop_route",
+    "repo": "drop-route",
+    "cn": "配送路线",
+    "kicker": "今天派发 · 站点时段 · 实送回执",
+    "headline": "先到哪一站，几点到，车上还剩多少。",
+    "deck": "把收货点、时段和队伍容量排成今天能走的路线；装不下或时段冲突的站不硬塞，写明原因，交给调度改期。",
+    "action": "重排今天的路线",
+    "steps": [
+        "核对站点、时段与载重",
+        "按容量排线并人工确认",
+        "领队看下一站，登记实送或改期",
+    ],
+    "fields": [
+        {"name": "name", "label": "站点名称", "placeholder": "例如：晨光里社区"},
+        {"name": "address", "label": "地址 / 卸货口", "placeholder": "例如：晨光路 18 号东侧卸货口"},
+        {"name": "window_start", "label": "时段开始", "placeholder": "08:00"},
+        {"name": "window_end", "label": "时段结束", "placeholder": "09:30"},
+        {"name": "demand_kg", "label": "卸货重量（kg）", "placeholder": "110"},
+        {"name": "priority", "label": "优先级", "placeholder": "高 / 中 / 低"},
+        {"name": "contact", "label": "现场联系人（可掩码）", "placeholder": "值班台 · 021-****3021"},
+        {"name": "note", "label": "交付提示", "rows": 3, "placeholder": "门口不能停车，走东侧卸货口。"},
+    ],
+    "sample": {
+        "name": "桂花苑",
+        "address": "桂花路 9 号中心广场",
+        "window_start": "10:00",
+        "window_end": "11:00",
+        "demand_kg": "490",
+        "priority": "高",
+        "contact": "物业值班台 · 021-****3032",
+        "note": "一整托盘 490kg，需尾板车；当前两队都装不下。",
     },
-    {
-      "name": "teams",
-      "label": "队伍（team,cap,start,end）",
-      "rows": 4
-    }
-  ],
-  "sample": {
-    "stops": "stop,window,kg,priority\nS1,08:00-10:00,80,高\nS2,08:00-10:00,60,高\nS3,09:00-11:00,40,中\nS4,10:00-12:00,100,高\nS5,10:00-12:00,50,中\nS6,11:00-13:00,30,低\nS7,08:00-09:00,90,高\nS8,12:00-14:00,70,中\nS9,08:00-10:00,20,低\nS10,09:00-11:00,45,中\nS11,13:00-15:00,60,低\nS12,08:00-09:00,120,高",
-    "teams": "team,cap,start,end\nT1,400,08:00,12:00\nT2,300,09:00,15:00"
-  },
-  "theme": {
-    "bg": "#e9ece5",
-    "surface": "#f9fbf4",
-    "ink": "#253027",
-    "muted": "#6b756a",
-    "line": "#d1d8c8",
-    "accent": "#3f6b35",
-    "accent2": "#c07a28",
-    "radius": "10px",
-    "font": "system-ui, sans-serif",
-    "serif": "Georgia, serif"
-  },
-  "layout": "matrix"
+    "theme": {
+        "bg": "#f3efe2",
+        "surface": "#fffdf6",
+        "ink": "#1d2b2a",
+        "muted": "#68716b",
+        "line": "#d9d0bd",
+        "accent": "#c2571f",
+        "accent2": "#356859",
+        "radius": "10px",
+        "font": "system-ui, -apple-system, Segoe UI, Microsoft YaHei, sans-serif",
+        "serif": "Georgia, Songti SC, Noto Serif SC, serif",
+    },
+    "layout": "board",
 }

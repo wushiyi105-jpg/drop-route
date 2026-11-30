@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}批次 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>批次</b></div>
+  <section class="page-head compact"><div><span class="rule">派发批次</span><h1>每一批，一条可走的线</h1><p class="deck">从收货点登记到路线确认，再到回执和改期，批次是唯一的业务上下文。</p></div></section>
+  <div class="panel"><div class="table-wrap"><table class="route-table"><thead><tr><th>批次</th><th>日期</th><th>发车仓</th><th>状态</th><th>版本</th><th></th></tr></thead><tbody>
+    {% for batch in batches %}<tr><td><b>{{ batch.code }}</b><small>{{ batch.name }}</small></td><td class="mono">{{ batch.dispatch_date }}</td><td>{{ batch.depot_name }}</td><td><span class="badge {{ 'good' if batch.status == 'dispatching' else 'warn' }}">{{ batch.status }}</span></td><td class="num">r{{ batch.revision }}</td><td><a class="side-link" href="/app/batches/{{ batch.id }}">打开 →</a></td></tr>{% else %}<tr><td colspan="6" class="empty">还没有批次。</td></tr>{% endfor %}
+  </tbody></table></div></div>
+</main>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}旧版 CSV · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell narrow">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>旧版 CSV</b></div>
+  <section class="page-head compact"><div><span class="rule">v0.1.1 兼容入口</span><h1>旧版 CSV 排线</h1><p class="deck">这是从旧版本保留的回访入口；新版工作台请从站点和路线开始。旧结果会存进 records 表。</p></div><a class="btn ghost small" href="/app">回新版</a></section>
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+  <form class="form-card" method="post" action="/legacy/run">
+    {% for field in fields %}<label class="field"><span>{{ field.label }}</span><textarea name="{{ field.name }}" rows="{{ field.rows }}">{{ values.get(field.name, '') }}</textarea></label>{% endfor %}
+    <div class="form-actions"><button class="btn" type="submit">运行旧版</button><a class="btn ghost" href="/app/records">看旧记录</a><span class="fine">旧版只做简单容量/时段匹配，不参与新版路线。</span></div>
+  </form>
+</main>
+{% endblock %}

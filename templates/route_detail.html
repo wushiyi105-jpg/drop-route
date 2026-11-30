@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% block title %}{{ data.revision.id }} · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><a href="/app/routes">路线</a><span>/</span><b>{{ data.revision.id }}</b></div>
+  <section class="page-head compact">
+    <div>
+      <span class="rule">{{ data.batch.code }} · {{ data.batch.dispatch_date }}</span>
+      <h1>{{ data.revision.id }} <small>r{{ data.revision.revision_no }}</small></h1>
+      <p class="deck">{{ data.summary }} {{ data.revision.notes }}</p>
+    </div>
+    <div class="head-actions">
+      <span class="badge {{ 'good' if data.revision.status == 'confirmed' else 'warn' }}">{{ '已确认' if data.revision.status == 'confirmed' else ('草案待确认' if data.revision.status == 'draft' else '已替代') }}</span>
+      <button class="btn ghost small" type="button" onclick="window.print()">打印路线</button>
+      {% if data.revision.status == 'draft' %}
+      <form method="post" action="/app/routes/{{ data.revision.id }}/confirm">
+        <input type="hidden" name="base_revision" value="{{ data.batch.revision }}">
+        <button class="btn small" type="submit">确认这条路线</button>
+      </form>
+      {% endif %}
+    </div>
+  </section>
+  {% if notice %}<div class="notice" role="status">{{ notice }}</div>{% endif %}
+  {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
+
+  <section class="metric-row five">
+    <div class="metric"><span>已排</span><b>{{ data.totals.assigned_stops }}</b><small>{{ data.totals.assigned_kg }}kg</small></div>
+    <div class="metric bad"><span>未排</span><b>{{ data.totals.unassigned_stops }}</b><small>原因在下方</small></div>
+    <div class="metric"><span>队伍</span><b>{{ data.teams|length }}</b><small>按载重分工</small></div>
+    <div class="metric good"><span>已送</span><b>{{ data.totals.delivered }}</b><small>部分 {{ data.totals.partial }} 站</small></div>
+    <div class="metric"><span>待送</span><b>{{ data.totals.pending }}</b><small>领队页同步</small></div>
+  </section>
+
+  <section class="map-card">
+    <div class="panel-head"><div><span class="eyebrow">路线示意</span><h2>站点顺序与方向</h2></div><span class="fine">示意坐标，不是实时导航</span></div>
+    <div class="route-map">
+      <svg viewBox="0 0 100 100" role="img" aria-label="路线示意图">
+        <defs><pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M 10 0 L 0 0 0 10" fill="none" stroke="var(--line)" stroke-width="0.25" opacity=".55"/></pattern></defs>
+        <rect width="100" height="100" fill="url(#grid)"/>
+        <path d="M 8 96 L 92 96 M 8 96 L 8 8" stroke="var(--line)" stroke-width=".4" fill="none"/>
+        {% for team in data.teams %}
+          <path d="{{ team.path }}" fill="none" stroke="{{ team.color }}" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity=".85"/>
+          {% for point in team.map_points if point.code != 'DEPOT' %}
+            <circle cx="{{ point.x }}" cy="{{ point.y }}" r="2.3" fill="{{ team.color }}" stroke="var(--surface)" stroke-width=".7"/>
+            <text x="{{ point.x + 2.8 }}" y="{{ point.y + 1.1 }}" font-size="2.1" fill="var(--ink)">{{ point.code }}</text>
+          {% endfor %}
+        {% endfor %}
+        <path d="M 50 89 L 53 92 L 50 95 L 47 92 Z" fill="var(--ink)"/>
+        <text x="53.5" y="95" font-size="2.2" fill="var(--ink)">城南仓</text>
+      </svg>
+      <div class="map-legend">
+        {% for team in data.teams %}<span><i style="background:{{ team.color }}"></i>{{ team.team_name }} · {{ team.stop_count }} 站</span>{% endfor %}
+        <span><i class="diamond"></i>发车仓</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="route-sections">
+    {% for team in data.teams %}
+    <section class="panel team-route">
+      <div class="panel-head">
+        <div><span class="eyebrow">{{ team.team_code }} · {{ team.vehicle }}</span><h2>{{ team.team_name }} <small>{{ team.load_kg }}/{{ team.capacity_kg }}kg</small></h2></div>
+        <a class="side-link" href="/app/teams/{{ team.team_code }}?revision={{ data.revision.id }}">领队任务页 →</a>
+      </div>
+      <p class="scroll-hint">表格可左右滑动，查看卸货、载后与状态。</p>
+      <div class="table-wrap">
+        <table class="route-table">
+          <thead><tr><th>顺序</th><th>站点</th><th>时段</th><th>到达 / 离站</th><th>卸货</th><th>载后</th><th>状态</th></tr></thead>
+          <tbody>
+          {% for stop in team.stops %}
+            <tr class="{{ 'is-done' if stop.state in ['delivered','partial'] else '' }}">
+              <td class="num">{{ stop.sequence }}</td>
+              <td><a href="/app/stops/{{ stop.id }}"><b>{{ stop.code }} {{ stop.name }}</b></a><small>{{ stop.address }}</small></td>
+              <td class="mono">{{ stop.window }}</td>
+              <td class="mono">{{ stop.planned_arrival }}<br><span class="muted-text">{{ stop.planned_departure }}</span></td>
+              <td class="num">{{ stop.demand_kg }}kg</td>
+              <td class="num">{{ stop.load_after_kg }}kg</td>
+              <td><span class="badge {{ stop.state_tone }}">{{ stop.state_label }}</span>{% if stop.receipt %}<small>{{ stop.receipt_label }}</small>{% endif %}</td>
+            </tr>
+          {% else %}<tr><td colspan="7" class="empty">本队暂无已排站点。</td></tr>{% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </section>
+    {% endfor %}
+  </div>
+
+  <section class="panel">
+    <div class="panel-head"><div><span class="eyebrow">未排</span><h2>为什么没有上车</h2></div><span class="muted-text">{{ data.unassigned|length }} 站</span></div>
+    <div class="unassigned-grid">
+      {% for stop in data.unassigned %}
+        <a class="unassigned-card" href="/app/stops/{{ stop.id }}">
+          <span class="badge bad">{{ stop.reason.reason_code if stop.reason else 'unassigned' }}</span>
+          <h3>{{ stop.code }} {{ stop.name }}</h3>
+          <p>{{ stop.reason.reason_text if stop.reason else '尚未排入当前版本。' }}</p>
+          <span class="fine">{{ stop.demand_kg }}kg · {{ stop.window }} · 优先级 {{ stop.priority_label }}</span>
+        </a>
+      {% else %}<p class="empty">全部站点已排入路线。</p>{% endfor %}
+    </div>
+  </section>
+
+  <section class="panel">
+    <div class="panel-head"><div><span class="eyebrow">版本动作</span><h2>继续调整</h2></div></div>
+    <div class="inline-actions">
+      <form method="post" action="/app/batches/{{ data.batch.id }}/plan">
+        <input type="hidden" name="base_revision" value="{{ data.batch.revision }}">
+        <input type="hidden" name="strategy" value="priority">
+        <button class="btn" type="submit">按高优先重排</button>
+      </form>
+      <form method="post" action="/app/batches/{{ data.batch.id }}/plan">
+        <input type="hidden" name="base_revision" value="{{ data.batch.revision }}">
+        <input type="hidden" name="strategy" value="window">
+        <button class="btn ghost" type="submit">按最早截止重排</button>
+      </form>
+      <a class="btn ghost" href="/app/batches/{{ data.batch.id }}">回批次</a>
+    </div>
+    <p class="fine">重排会新建路线版本；当前已确认版本保留在版本记录里，不会覆盖。</p>
+  </section>
+</main>
+{% endblock %}

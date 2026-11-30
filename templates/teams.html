@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}队伍 · {{ p.name }}{% endblock %}
+{% block body %}
+<main class="shell">
+  <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>队伍</b></div>
+  <section class="page-head compact"><div><span class="rule">领队入口</span><h1>队伍任务页</h1><p class="deck">每队只看自己这条线；下一站、时段和载重从当前已确认版本读取。</p></div><span class="badge {{ 'good' if data.revision and data.revision.status == 'confirmed' else 'warn' }}">{{ data.revision.id if data.revision else '无路线' }}</span></section>
+  <div class="team-grid">
+    {% for team in data.teams %}
+    <a class="team-card team-link" href="/app/teams/{{ team.team_code }}" style="--team:{{ team.color }}">
+      <header class="team-head"><div><span class="eyebrow">{{ team.team_code }} · {{ team.vehicle }}</span><h3>{{ team.team_name }}</h3></div><span class="team-load">{{ team.load_kg }}<small>/{{ team.capacity_kg }}kg</small></span></header>
+      <div class="capacity"><span style="width:{{ (100 * team.load_kg / team.capacity_kg)|round(1) }}%"></span></div>
+      <div class="next-stop"><span class="eyebrow">下一站</span>{% if team.next_stop %}<b>{{ team.next_stop.name }}</b><span>{{ team.next_stop.planned_arrival }} · {{ team.next_stop.window }}</span>{% else %}<b>已无待送站点</b><span>已送 {{ team.done_count }}/{{ team.stop_count }} 站</span>{% endif %}</div>
+      <footer class="team-foot"><span>{{ team.stop_count }} 站 · 末站 {{ team.last_departure or '—' }}</span><span>打开任务页 →</span></footer>
+    </a>
+    {% endfor %}
+  </div>
+</main>
+{% endblock %}
