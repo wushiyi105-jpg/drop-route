@@ -22,6 +22,8 @@ jobs:
       fail-fast: false
       matrix:
         python-version: ["3.10", "3.12"]
+    env:
+      DROP_ROUTE_DB: ${{ runner.temp }}/drop-route-ci.db
     steps:
       - uses: actions/checkout@v4
 
@@ -81,8 +83,7 @@ jobs:
 
       - name: Empty database migration and seed
         run: |
-          rm -rf data
-          mkdir -p data
+          rm -f "$DROP_ROUTE_DB"
           uv run alembic upgrade head
           uv run python -m drop_route seed --reset
           uv run python -m drop_route doctor
