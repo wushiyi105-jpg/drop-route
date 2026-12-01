@@ -1,0 +1,125 @@
+{
+  "browser_version": "158.0.4370.45",
+  "executable": "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+  "desktop_submit": {
+    "post_status": 303,
+    "responses": [
+      {
+        "url": "http://127.0.0.1:8151/app/settings",
+        "status": 303
+      },
+      {
+        "url": "http://127.0.0.1:8151/app/settings?saved=1",
+        "status": 200
+      }
+    ],
+    "url": "http://127.0.0.1:8151/app/settings?saved=1"
+  },
+  "mobile_submit": {
+    "post_status": 303,
+    "responses": [
+      {
+        "url": "http://127.0.0.1:8151/app/settings",
+        "status": 303
+      },
+      {
+        "url": "http://127.0.0.1:8151/app/settings?saved=1",
+        "status": 200
+      }
+    ],
+    "url": "http://127.0.0.1:8151/app/settings?saved=1"
+  },
+  "settings_file": {
+    "path": "D:\\agent-portfolio\\_new24\\drop-route\\data\\ui-v013\\settings.json",
+    "display_name": "手机调度",
+    "unit": "件",
+    "schema_version": 2
+  },
+  "captured_at": "2026-12-01T17:18:36+00:00",
+  "base": "http://127.0.0.1:8151",
+  "checks": {
+    "desktop_initial_no_banner": true,
+    "desktop_post_303": true,
+    "desktop_saved_banner": true,
+    "desktop_saved_role_status": true,
+    "desktop_refresh_clears_banner": true,
+    "desktop_refresh_keeps_values": true,
+    "mobile_post_303": true,
+    "mobile_saved_banner": true,
+    "mobile_saved_role_status": true,
+    "mobile_refresh_clears_banner": true,
+    "mobile_refresh_keeps_values": true,
+    "desktop_no_horizontal_overflow": true,
+    "mobile_no_horizontal_overflow": true,
+    "settings_file_matches_mobile": true
+  },
+  "metrics": [
+    {
+      "page": "16-settings-1280-initial.png",
+      "url": "http://127.0.0.1:8151/app/settings",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "title": "设置 · Drop Route"
+    },
+    {
+      "page": "17-settings-1280-saved.png",
+      "url": "http://127.0.0.1:8151/app/settings?saved=1",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "title": "设置 · Drop Route"
+    },
+    {
+      "page": "18-settings-1280-refreshed.png",
+      "url": "http://127.0.0.1:8151/app/settings",
+      "innerWidth": 1280,
+      "scrollWidth": 1280,
+      "bodyScrollWidth": 1280,
+      "title": "设置 · Drop Route"
+    },
+    {
+      "page": "19-settings-390-saved.png",
+      "url": "http://127.0.0.1:8151/app/settings?saved=1",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "title": "设置 · Drop Route"
+    },
+    {
+      "page": "20-settings-390-refreshed.png",
+      "url": "http://127.0.0.1:8151/app/settings",
+      "innerWidth": 390,
+      "scrollWidth": 390,
+      "bodyScrollWidth": 390,
+      "title": "设置 · Drop Route"
+    }
+  ],
+  "screenshots": [
+    {
+      "name": "16-settings-1280-initial.png",
+      "bytes": 64815,
+      "sha256": "00cfcc8e5f72faab732f2fa2fa287bb8db4bd1efdd91026dddeb59e60847a135"
+    },
+    {
+      "name": "17-settings-1280-saved.png",
+      "bytes": 66903,
+      "sha256": "8bc0ad641c79cac32597b7ed42e0572cbaf8f775b9ae78d5d2178aca22ace3fc"
+    },
+    {
+      "name": "18-settings-1280-refreshed.png",
+      "bytes": 65100,
+      "sha256": "9e33c38c5735de1494ca2dc1530144a42084b4b1d564fe76b867863114aea75f"
+    },
+    {
+      "name": "19-settings-390-saved.png",
+      "bytes": 146136,
+      "sha256": "3bde6e2e38ecda54772ef309f141c3b7f677b17286a75c39a447485d7129820f"
+    },
+    {
+      "name": "20-settings-390-refreshed.png",
+      "bytes": 140544,
+      "sha256": "0e4617b9c800c1c273edc84740b3912d5797479892103745fd147be0838226da"
+    }
+  ]
+}

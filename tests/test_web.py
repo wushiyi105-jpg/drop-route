@@ -17,7 +17,7 @@ def test_public_and_workbench_pages(client):
 def test_health_and_export_headers(client):
     health = client.get("/health").json()
     assert health["status"] == "ok"
-    assert health["version"] == "0.1.2"
+    assert health["version"] == "0.1.3"
     assert health["assigned"] == 9
     csv_response = client.get("/app/exports/route-plan.csv")
     assert csv_response.status_code == 200
@@ -167,3 +167,18 @@ def test_settings_save_encrypts_key(client):
     assert "••••5678" in page
     assert "sk-test-5678" not in page
     assert "已配置" in page
+
+
+def test_settings_save_banner_and_refresh(client):
+    response = client.post("/app/settings", data={"display_name": "手机调度", "unit": "箱"}, follow_redirects=False)
+    assert response.status_code == 303
+    assert response.headers["location"] == "/app/settings?saved=1"
+    saved = client.get("/app/settings?saved=1")
+    assert "设置已保存。" in saved.text
+    assert 'role="status"' in saved.text
+    assert 'value="手机调度"' in saved.text
+    assert 'value="箱"' in saved.text
+    refreshed = client.get("/app/settings")
+    assert "设置已保存。" not in refreshed.text
+    assert 'value="手机调度"' in refreshed.text
+    assert 'value="箱"' in refreshed.text

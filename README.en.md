@@ -105,7 +105,11 @@ uv run python -m drop_route doctor
 
 ![Route 390](assets/shots/15-route-390.png)
 
-20 screenshots cover the landing page, workbench, batch, route, unassigned stop, receipts, exports, assistant, model settings, 404 and a real 409 at 1280/768/390/360. `scrollWidth == innerWidth` at all four widths; the route table scrolls inside its container on mobile with a visible hint. `assets/demo.gif` is a real 390×844 browser flow (workbench → batch → batch detail → T-01 driver page).
+![Settings saved 1280](assets/shots/17-settings-1280-saved.png)
+
+![Mobile settings saved 390](assets/shots/19-settings-390-saved.png)
+
+25 screenshots cover the landing page, workbench, batch, route, unassigned stop, receipts, exports, assistant, model settings, 404, a real 409 at 1280/768/390/360, and the settings save/refresh flow. `POST /app/settings` returns 303 to `?saved=1`; a `role="status"` banner shows `设置已保存。`, disappears after a query-string-free refresh, and the display name/unit persist. `scrollWidth == innerWidth` at all widths; the route table scrolls inside its container on mobile with a visible hint. `assets/demo.gif` is a real 390×844 browser flow (workbench → batch → batch detail → T-01 driver page).
 
 ## Author
 

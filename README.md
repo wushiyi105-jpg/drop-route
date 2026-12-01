@@ -131,7 +131,12 @@ CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + c
 
 ![领队路线 390](assets/shots/15-route-390.png)
 
-- 20 张截图覆盖落地页、工作台、批次、路线、未排站点、回执、导出、AI 助手、模型设置、404、真实 409，以及 768/390/360 三种宽度。
+![设置保存成功 1280](assets/shots/17-settings-1280-saved.png)
+
+![手机设置保存 390](assets/shots/19-settings-390-saved.png)
+
+- 25 张截图覆盖落地页、工作台、批次、路线、未排站点、回执、导出、AI 助手、模型设置、404、真实 409，以及 768/390/360 三种宽度和设置页保存/刷新。
+- 设置页：`POST /app/settings` 303 到 `?saved=1`，`role="status"` 显示「设置已保存。」；去查询串刷新后提示消失、显示名/单位保留。桌面 1280 与手机 390 均有保存、刷新截图，详见 `assets/evidence/drop-route-v0.1.3-settings-ui.json`。
 - 1280 / 768 / 390 / 360 的 `scrollWidth` 均等于 `innerWidth`，页面无横向溢出；路线表在 390/360 下是表内横滑（表宽 640、容器 334），旁边有「表格可左右滑动」提示。指标见 `assets/shots-metrics.json`。
 - 真实 409 由同一页面保留 revision 3、另一个请求先推进到 r4，再由旧页面提交触发；页面显示「这页放久了」和当前 r4，不覆盖任何数据。
 - `assets/demo.gif` 是 390×844 的真实浏览器轨迹：工作台 → 批次 → 批次详情 → T-01 领队页，共 15 帧。
@@ -139,7 +144,7 @@ CI 在 Python 3.10 / 3.12 上跑锁依赖、Ruff、mypy、pip-audit、pytest + c
 
 ## 作者
 
-Loreta Klohs · 邮箱 LoretaKlohs@outlook.com
+大钊 · GitHub [@wushiyi105-jpg](https://github.com/wushiyi105-jpg) · 17382987315
 
 ## 许可
 

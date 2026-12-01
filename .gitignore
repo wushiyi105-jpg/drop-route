@@ -13,6 +13,8 @@ pytest.xml
 pytest.log
 data/*.db
 data/settings.json
+data/ui-*/
+data/verify-*/
 *.egg-info/
 dist/
 build/

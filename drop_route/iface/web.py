@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import csv
 import io
+import os
 from pathlib import Path
 from typing import Any, cast
 from uuid import uuid4
@@ -24,7 +25,7 @@ from drop_route.iface.settings_store import SettingsError, SettingsStore
 from drop_route.ports.model_client import ModelClient, ModelError
 
 ROOT = Path(__file__).resolve().parents[2]
-SETTINGS_PATH = ROOT / "data" / "settings.json"
+SETTINGS_PATH = Path(os.getenv("DROP_ROUTE_SETTINGS", str(ROOT / "data" / "settings.json")))
 SLUG = str(PRODUCT.get("slug") or "drop-route")
 settings_store = SettingsStore(SETTINGS_PATH, default_unit="kg")
 TEMPLATES = Jinja2Templates(directory=str(ROOT / "templates"))
@@ -343,7 +344,9 @@ def me(request: Request):
 
 @app.get("/app/settings", response_class=HTMLResponse)
 def settings_page(request: Request):
-    return _page(request, "settings.html", {"settings": load_settings(), "ai": settings_store.ai_view()})
+    return _page(request, "settings.html", {
+        "settings": load_settings(), "ai": settings_store.ai_view(), "notice": _notice(request),
+    })
 
 
 @app.post("/app/settings")

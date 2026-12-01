@@ -4,6 +4,7 @@
 <main class="shell narrow">
   <div class="crumbs"><a href="/app">工作台</a><span>/</span><b>设置</b></div>
   <section class="page-head compact"><div><span class="rule">本机设置</span><h1>称呼与模型</h1><p class="deck">设置只写本机 data/settings.json；模型 Key 单独加密，不写进可读字段。</p></div></section>
+  {% if notice %}<div class="notice" role="status">{{ notice }}</div>{% endif %}
   <div class="settings-grid">
     <section class="form-card"><div class="panel-head"><div><span class="eyebrow">工作资料</span><h2>显示名与单位</h2></div></div>
       <form method="post" action="/app/settings"><label class="field"><span>显示名</span><input name="display_name" value="{{ settings.display_name }}"></label><label class="field"><span>默认重量单位</span><input name="unit" value="{{ settings.unit }}"></label><div class="form-actions"><button class="btn" type="submit">保存设置</button></div></form>

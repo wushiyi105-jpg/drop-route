@@ -1,6 +1,6 @@
 # UI 证据
 
-本仓 20 张真实浏览器截图和 1 段 GIF，均由 Playwright 驱动 Chromium、对 `http://127.0.0.1:8000` 的当前种子库截取。不是效果图，也不是设计稿。
+本仓 25 张真实浏览器截图和 1 段 GIF，均由 Playwright 驱动 Chromium / Edge、对隔离种子库截取。不是效果图，也不是设计稿。
 
 ## 截图清单
 
@@ -26,15 +26,31 @@
 | `15-route-768.png` | 768×1024 | 路线详情 | 平板 |
 | `15-route-390.png` | 390×844 | 路线详情 | 手机；路线表 640px 表内横滑，带提示 |
 | `15-route-360.png` | 360×800 | 路线详情 | 360；路线表 640px 表内横滑 |
+| `16-settings-1280-initial.png` | 1280×960 | 设置 | 保存前，无提示；显示名/单位来自隔离设置文件 |
+| `17-settings-1280-saved.png` | 1280×960 | 设置 | 真实提交 303 后显示 `role="status"`「设置已保存。」 |
+| `18-settings-1280-refreshed.png` | 1280×960 | 设置 | 去掉查询串刷新，提示消失、值保留 |
+| `19-settings-390-saved.png` | 390×844 / DPR 2 | 设置 | 手机保存后，提示可见、无横向溢出 |
+| `20-settings-390-refreshed.png` | 390×844 / DPR 2 | 设置 | 手机刷新后，提示消失、值保留 |
+
+## 设置页保存回访
+
+`scripts/capture_settings_v013.py` 对隔离数据库和 `DROP_ROUTE_SETTINGS` 设置文件启动真实 uvicorn，使用 Playwright + Edge headless 操作：
+
+- 桌面 1280：填写「夜班调度 / 箱」→ 点击保存 → 网络记录 `POST /app/settings` 为 303 → 页面 URL 落到 `?saved=1`，显示「设置已保存。」→ 去掉查询串刷新，提示消失，输入值仍为「夜班调度 / 箱」。
+- 手机 390 / DPR 2：填写「手机调度 / 件」→ 保存 → 303 与提示同上 → 刷新后提示消失，值保留。
+- 设置文件落盘为 `display_name=手机调度`、`unit=件`、`schema_version=2`，与手机页面一致。
+- 5 张截图均 `scrollWidth == innerWidth`；检查结果与 SHA-256 在 `assets/evidence/drop-route-v0.1.3-settings-ui.json`。
 
 ## 宽度指标
 
-`scripts/capture_ui.py` 同时写入 `assets/shots-metrics.json`。13 个页面实测：
+`scripts/capture_ui.py` 同时写入 `assets/shots-metrics.json`。13 个主流程页面实测：
 
 - 1280：落地页、工作台、批次、路线 `scrollWidth` 均 1280。
 - 768：工作台、批次、路线均 768。
 - 390：工作台、批次、路线均 390。
 - 360：工作台、批次、路线均 360。
+
+设置页另测 5 个状态：桌面初始/保存/刷新均为 1280，手机保存/刷新均为 390；`scrollWidth == innerWidth`，详见 `assets/evidence/drop-route-v0.1.3-settings-ui.json`。
 
 页面级无横向溢出。390 路线页单独测得 `.route-table` 宽 640px、`.table-wrap` 宽 334px，表格在容器内横滑；模板显示「表格可左右滑动，查看卸货、载后与状态。」提示。
 

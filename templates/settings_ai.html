@@ -5,7 +5,7 @@
   <div class="crumbs"><a href="/app">工作台</a><span>/</span><a href="/app/settings">设置</a><span>/</span><b>模型</b></div>
   <section class="page-head compact"><div><span class="rule">OpenAI 兼容 /chat/completions</span><h1>接自己的模型</h1><p class="deck">保存只写加密设置，不发请求；测试连接才发一次最小请求。Key 不会出现在日志和页面。</p></div><span class="badge {{ 'good' if ai.configured else 'warn' }}">{{ '已配置' if ai.configured else '未配置完整' }}</span></section>
   {% if error %}<div class="alert" role="alert">{{ error }}</div>{% endif %}
-  {% if saved %}<div class="notice">已保存；尚未测试连接。</div>{% endif %}
+  {% if saved %}<div class="notice" role="status">已保存；尚未测试连接。</div>{% endif %}
   {% if ai.verified %}<div class="notice">最近测试通过：{{ ai.last_test_at }}</div>{% elif ai.last_test_error %}<div class="alert">{{ ai.last_test_error }}</div>{% endif %}
   <div class="settings-grid">
     <section class="form-card">
