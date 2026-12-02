@@ -17,8 +17,9 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from drop_route.adapters import db
 from drop_route.adapters.model_api import OpenAICompatibleClient
 from drop_route.app import service
+from drop_route.app.ai_review import ReviewError, review_markdown, run_review
 from drop_route.app.assistant import generate_draft
-from drop_route.domain._base import DomainError, NotFound, RevisionConflict
+from drop_route.domain._base import DomainError, NotFound, RevisionConflict, now_iso
 from drop_route.domain.engine import run as legacy_run
 from drop_route.iface.config import PRODUCT
 from drop_route.iface.settings_store import SettingsError, SettingsStore
@@ -340,6 +341,124 @@ def assistant_run(request: Request, text: str = Form(""), batch_id: str = Form("
 @app.get("/app/me", response_class=HTMLResponse)
 def me(request: Request):
     return _page(request, "me.html", {"settings": load_settings()})
+
+
+def _review_page(
+    request: Request,
+    *,
+    review: dict[str, Any] | None = None,
+    detail: dict[str, Any] | None = None,
+    ai: dict[str, Any] | None = None,
+    error: str = "",
+    memo_body: str = "",
+    conflict: dict[str, Any] | None = None,
+    saved: bool = False,
+    status_code: int = 200,
+):
+    return TEMPLATES.TemplateResponse(
+        request,
+        "ai_review.html",
+        {
+            "ai": ai or settings_store.ai_view(),
+            "review": review,
+            "detail": detail,
+            "error": error,
+            "memo_body": memo_body,
+            "conflict": conflict,
+            "saved": saved,
+        },
+        status_code=status_code,
+    )
+
+
+def _load_review(review_id: str) -> dict[str, Any]:
+    record = db.get_review(review_id)
+    if record is None:
+        raise NotFound("复核记录不存在")
+    return record
+
+
+@app.get("/app/batches/{batch_id}/ai-review", response_class=HTMLResponse)
+def review_consent(request: Request, batch_id: str):
+    detail = service.batch_detail(batch_id)
+    if detail is None:
+        return _page(request, "404.html", {"message": "派发批次不存在"}, 404)
+    return _review_page(request, detail=detail)
+
+
+@app.post("/app/batches/{batch_id}/ai-review", response_class=HTMLResponse)
+def review_run(request: Request, batch_id: str, confirm: str = Form("")):
+    ai = settings_store.ai_view()
+    detail = service.batch_detail(batch_id)
+    if detail is None:
+        return _page(request, "404.html", {"message": "派发批次不存在"}, 404)
+    if confirm != "yes":
+        return _review_page(
+            request, detail=detail, ai=ai, error="请先核对发送范围并勾选确认，再发送给模型。"
+        )
+    config = settings_store.ai_config()
+    if config is None:
+        return _review_page(
+            request, detail=detail, ai=ai, error="尚未保存完整的 Base URL、模型名和 Key。"
+        )
+    client = build_model_client(config)
+    try:
+        result = run_review(detail, client, config["model"])
+    except ModelError as exc:
+        return _review_page(request, detail=detail, ai=ai, error=exc.message)
+    except ReviewError as exc:
+        return _review_page(request, detail=detail, ai=ai, error=str(exc))
+    review_id = db.save_review(result)
+    return RedirectResponse(f"/app/reviews/{review_id}", status_code=303)
+
+
+@app.get("/app/reviews/{review_id}.md")
+def review_export_md(request: Request, review_id: str):
+    try:
+        record = _load_review(review_id)
+    except NotFound:
+        return _page(request, "404.html", {"message": "复核记录不存在"}, 404)
+    return PlainTextResponse(review_markdown(record), media_type="text/markdown; charset=utf-8")
+
+
+@app.get("/app/reviews/{review_id}", response_class=HTMLResponse)
+def review_result(request: Request, review_id: str, saved: int = 0):
+    try:
+        record = _load_review(review_id)
+    except NotFound:
+        return _page(request, "404.html", {"message": "复核记录不存在"}, 404)
+    return _review_page(request, review=record, saved=bool(saved))
+
+
+@app.post("/app/reviews/{review_id}/memo", response_class=HTMLResponse)
+def review_save_memo(
+    request: Request,
+    review_id: str,
+    memo_body: str = Form(""),
+    revision: int = Form(0),
+):
+    try:
+        record = _load_review(review_id)
+    except NotFound:
+        return _page(request, "404.html", {"message": "复核记录不存在"}, 404)
+    body = memo_body.strip()
+    if not body:
+        return _review_page(request, review=record, error="备忘录正文为空，未保存。", memo_body=body)
+    try:
+        db.update_review(review_id, revision, body, now_iso())
+    except RevisionConflict as exc:
+        current = getattr(exc, "current", revision)
+        fresh = db.get_review(review_id)
+        return _review_page(
+            request,
+            review=fresh,
+            error="复核备忘录已被其他会话保存，请核对后以当前版本为准。",
+            memo_body=body,
+            conflict={"current": current, "submitted": revision},
+            status_code=409,
+        )
+    fresh = db.get_review(review_id)
+    return _review_page(request, review=fresh, saved=True)
 
 
 @app.get("/app/settings", response_class=HTMLResponse)

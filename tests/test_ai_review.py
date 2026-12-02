@@ -1,0 +1,162 @@
+"""AI 派发路线复核：上下文隔离、风险下限、工具轨迹与 Web 存取/冲突/导出。"""
+
+import json
+
+from fastapi.testclient import TestClient
+
+from drop_route.adapters import db
+from drop_route.app import service
+from drop_route.app.ai_review import build_context, run_review
+from drop_route.iface import web
+from drop_route.iface.settings_store import SettingsStore
+
+
+class FakeReviewModel:
+    """按上下文驱动规划；不触网，返回符合约定的判断/解释/备忘录。"""
+
+    def plan_trace(self, context: dict, history: list[dict]) -> dict:
+        tools = [step["tool"] for step in history]
+        if "pending_stops" not in tools and context["counts"]["problems"]:
+            return {"action": "pending_stops", "args": {}, "reason": "有待处理站点"}
+        pending = [
+            stop for stop in context["stops"]
+            if stop["state"] in {"unassigned", "rescheduled", "failed", "partial"}
+        ]
+        if "stop_context" not in tools and pending:
+            first = pending[0]
+            return {
+                "action": "stop_context",
+                "args": {"stop_code": first["code"]},
+                "reason": "核对一条站点",
+            }
+        if "dispatch_basis" not in tools:
+            return {"action": "dispatch_basis", "args": {}, "reason": "核对放行依据"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+    def judge_trace(self, context: dict, history: list[dict]) -> dict:
+        counts = context["counts"]
+        if counts["unassigned"] or counts["failed"] or counts["partial"]:
+            severity = "high"
+        elif counts["rescheduled"]:
+            severity = "medium"
+        else:
+            severity = "none"
+        return {
+            "severity": severity,
+            "categories": ["路线复核"],
+            "rationale": f"{counts['unassigned']} 站未排，{counts['partial']} 部分送达，{counts['rescheduled']} 已改期。",
+            "citations": [
+                {"source": "summary", "label": "路线摘要", "value": context["batch"]["code"]},
+                {"source": "metric:未排", "label": "未排", "value": str(counts["unassigned"])},
+            ],
+            "uncertainties": [],
+        }
+
+    def explain_trace(self, context: dict, history: list[dict], judgment: dict) -> dict:
+        return {
+            "summary": "按站点时段、载重与回执状态复核本次派发路线。",
+            "points": ["领域层已统计站点总数、已排/未排和各类回执状态。"],
+            "citations": [{"source": "summary", "label": "路线摘要", "value": context["batch"]["code"]}],
+            "uncertainty": "",
+        }
+
+    def generate_memo(self, context: dict, history: list[dict], judgment: dict, explanation: dict) -> dict:
+        return {
+            "title": f"路线处置备忘录 · {context['batch']['code']}",
+            "body": "当前路线状态见站点清单。\n放行前先处理未排与回执异常站点。",
+            "citations": [],
+        }
+
+
+def _batch_id() -> str:
+    batch = db.get_batch()
+    assert batch is not None
+    return batch["id"]
+
+
+def test_context_excludes_contact_and_leader_phone():
+    detail = service.batch_detail(_batch_id())
+    context = build_context(detail)
+    serialized = json.dumps(context, ensure_ascii=False)
+    assert "leader_phone" not in serialized
+    assert "contact" not in serialized
+    assert "13800001001" not in serialized
+    assert context["counts"]["total"] == 12
+    assert context["counts"]["assigned"] == 9
+    assert context["counts"]["unassigned"] == 3
+
+
+def test_problem_branch_floor_high_and_trace_reads_tools():
+    result = run_review(service.batch_detail(_batch_id()), FakeReviewModel(), "fake-model")
+    assert result["judgment"]["severity"] == "high"
+    tools = [step["tool"] for step in result["tool_trace"]]
+    assert tools[0] == "route_context"
+    assert "pending_stops" in tools
+    assert "stop_context" in tools
+    assert "dispatch_basis" in tools
+    assert result["stop_reason"] == "finished"
+    assert "复核边界" in result["memo"]["body"]
+    assert result["counts"]["problems"] >= 1
+
+
+def test_clean_synthetic_detail_stays_none():
+    clean_detail = {
+        "batch": {"id": "B-1", "code": "DR-CLEAN", "name": "干净批次", "dispatch_date": "2026-12-01",
+                  "depot_name": "城南仓", "status": "dispatching"},
+        "revision": {"id": "R-001", "revision_no": 1, "status": "confirmed", "strategy": "priority", "notes": ""},
+        "teams": [{"id": "T1", "team_code": "T1", "team_name": "一队", "vehicle": "货车",
+                   "capacity_kg": 400, "load_kg": 0, "remaining_kg": 400, "shift_start": "08:00",
+                   "shift_end": "12:00", "stop_count": 0}],
+        "stops": [],
+        "totals": {"stops": 0, "assigned_stops": 0, "unassigned_stops": 0, "delivered": 0,
+                   "partial": 0, "rescheduled": 0, "pending": 0, "failed": 0},
+    }
+    result = run_review(clean_detail, FakeReviewModel(), "fake-model")
+    assert result["judgment"]["severity"] == "none"
+    assert result["counts"]["problems"] == 0
+
+
+def _client(tmp_path, monkeypatch):
+    store = SettingsStore(tmp_path / "settings.json")
+    store.save_ai("https://example.com/v1", "fake-model", "sk-test-1234")
+    monkeypatch.setattr(web, "settings_store", store)
+    monkeypatch.setattr(web, "build_model_client", lambda config: FakeReviewModel())
+    return TestClient(web.app, follow_redirects=False)
+
+
+def test_web_review_flow_save_conflict_recover_and_export(tmp_path, monkeypatch):
+    client = _client(tmp_path, monkeypatch)
+    batch_id = _batch_id()
+
+    consent = client.get(f"/app/batches/{batch_id}/ai-review")
+    assert consent.status_code == 200
+    assert "开始 AI 复核" in consent.text
+
+    launched = client.post(f"/app/batches/{batch_id}/ai-review", data={"confirm": "yes"})
+    assert launched.status_code == 303, launched.text
+    review_id = launched.headers["location"].rsplit("/", 1)[-1]
+
+    page = client.get(f"/app/reviews/{review_id}")
+    assert page.status_code == 200
+    assert "路线处置备忘录" in page.text
+    assert "未排" in page.text
+
+    saved = client.post(f"/app/reviews/{review_id}/memo", data={"revision": "1", "memo_body": "已核对的备忘录正文。"})
+    assert saved.status_code == 200, saved.text
+    assert "备忘录已保存" in saved.text
+
+    stale = client.post(f"/app/reviews/{review_id}/memo", data={"revision": "1", "memo_body": "保留输入的冲突正文。"})
+    assert stale.status_code == 409
+    assert "保留输入的冲突正文。" in stale.text
+    assert "第 2 版" in stale.text
+
+    recovered = client.post(
+        f"/app/reviews/{review_id}/memo", data={"revision": "2", "memo_body": "恢复后重新保存的正文。"}
+    )
+    assert recovered.status_code == 200
+
+    markdown = client.get(f"/app/reviews/{review_id}.md")
+    assert markdown.status_code == 200
+    assert "路线处置备忘录" in markdown.text
+    assert "恢复后重新保存的正文。" in markdown.text
+    assert batch_id in markdown.text

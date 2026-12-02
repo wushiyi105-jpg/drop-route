@@ -1,5 +1,15 @@
 # 变更记录
 
+## 0.1.4 · 2026-12-02
+
+- 新增 AI 派发路线复核台：四工具 `route_context`/`pending_stops`/`stop_context`/`dispatch_basis`，最多 5 步规划，首步自动跑上下文工具，处理重复动作/工具失败/非法动作。
+- 判断输出风险等级、问题类型、理由、可定位引用和待核实；领域层强制风险下限：未排/未送达/部分送达至少 high，已改期至少 medium，无异常为 none/low。
+- 解释以领域层站点统计事实作为首条解释点，模型不改写数字；引用白名单 `summary`/`metric:`/`stop:`/`tool:`，定位不到的来源丢弃并计入待核实。
+- 生成可编辑、可保存、可导出的路线处置备忘录；保存 `revision` 乐观锁，旧页 409 保留输入并回填当前版本，支持 Markdown 导出。
+- 复核记录复用旧 `records` 表（kind=`route-review`）；新增 `app/ai_review.py`、复核五条 Web 路由、`ai_review.html` 模板与四条复核提示词。
+- 新增 `tests/test_ai_review.py` 4 例：上下文隔离排除联系人和领队手机号、未排分支 high 下限与工具链、干净合成批次 none、Web 发起/保存/409/恢复/MD 导出。
+- 版本号 0.1.3 → 0.1.4；本地 39/39，coverage 83.23%，ruff/mypy 通过；证据见 `docs/V0.1.4-VERIFICATION.md`。
+
 ## 0.1.3 · 2026-12-02
 
 - 设置页 `POST /app/settings` 返回 303 到 `/app/settings?saved=1`；保存后在页面顶部显示 `role="status"` 的「设置已保存。」，去掉查询串刷新后提示消失，显示名与默认单位保留。

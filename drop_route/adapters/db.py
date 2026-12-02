@@ -603,6 +603,64 @@ def list_legacy(limit: int = 20) -> list[dict[str, Any]]:
                  "created_at": r.created_at} for r in rows]
 
 
+class ReviewConflict(RevisionConflict):
+    """复核备忘录已被其他会话保存；带上当前版本回填。"""
+
+    def __init__(self, current: int) -> None:
+        super().__init__(f"复核备忘录已被修改，当前版本为 {current}")
+        self.current = current
+
+
+def _next_review_id() -> str:
+    return f"RV-{uuid4().hex[:8].upper()}"
+
+
+def save_review(result: dict[str, Any]) -> str:
+    review_id = result.get("review_id") or _next_review_id()
+    result["review_id"] = review_id
+    result["revision"] = 1
+    fields = {"source_batch_id": result.get("source_batch_id", ""),
+              "source_revision_id": result.get("source_revision_id", "")}
+    with SessionLocal.begin() as db:
+        db.add(Record(id=review_id, kind="route-review", status="ok", fields=fields, result=result))
+    return review_id
+
+
+def get_review(review_id: str) -> dict[str, Any] | None:
+    with SessionLocal() as db:
+        row = db.get(Record, review_id)
+        if row is None or row.kind != "route-review":
+            return None
+        result = dict(row.result or {})
+        result["revision"] = int(result.get("revision", 1))
+        return {
+            "id": row.id,
+            "fields": row.fields,
+            "result": result,
+            "revision": result["revision"],
+            "created_at": row.created_at,
+        }
+
+
+def update_review(review_id: str, expected_revision: int, memo_body: str, edited_at: str) -> dict[str, Any]:
+    with SessionLocal.begin() as db:
+        row = db.get(Record, review_id)
+        if row is None or row.kind != "route-review":
+            raise NotFound("复核记录不存在")
+        result = dict(row.result or {})
+        current = int(result.get("revision", 1))
+        if int(expected_revision) != current:
+            raise ReviewConflict(current)
+        memo = dict(result.get("memo") or {})
+        memo["body"] = memo_body
+        memo["edited_at"] = edited_at
+        result["memo"] = memo
+        result["revision"] = current + 1
+        row.result = result
+        row.updated_at = now_iso()
+        return {"id": row.id, "result": result, "revision": result["revision"]}
+
+
 def list_assistant_drafts(limit: int = 20) -> list[dict[str, Any]]:
     with SessionLocal() as db:
         rows = db.scalars(select(AssistantDraft).order_by(AssistantDraft.created_at.desc()).limit(limit)).all()
@@ -662,6 +720,10 @@ __all__ = [
     "route_stops",
     "save_assistant_draft",
     "save_legacy",
+    "save_review",
     "summary_counts",
     "unassigned",
+    "ReviewConflict",
+    "get_review",
+    "update_review",
 ]
