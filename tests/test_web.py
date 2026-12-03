@@ -17,7 +17,7 @@ def test_public_and_workbench_pages(client):
 def test_health_and_export_headers(client):
     health = client.get("/health").json()
     assert health["status"] == "ok"
-    assert health["version"] == "0.1.7"
+    assert health["version"] == "0.1.8"
     assert health["assigned"] == 9
     csv_response = client.get("/app/exports/route-plan.csv")
     assert csv_response.status_code == 200
