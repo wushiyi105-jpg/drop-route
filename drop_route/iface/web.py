@@ -383,6 +383,8 @@ def _drive_task(state: dict[str, Any], detail: dict[str, Any], config: dict[str,
                               lambda st, expected: review_task.save_task(st, expected))
     expected = int(state["version"])
     state["version"] = expected + 1
+    if state["status"] == "done" and not state.get("review_id"):
+        state["review_id"] = db.save_review(state["result"])
     review_task.save_task(state, expected)
     return state
 
@@ -423,13 +425,8 @@ def review_run(request: Request, batch_id: str, confirm: str = Form("")):
     if state["status"] == "done" and state.get("review_id"):
         return RedirectResponse(f"/app/reviews/{state['review_id']}", status_code=303)
     state = _drive_task(state, detail, config)
-    if state["status"] == "done":
-        review_id = db.save_review(state["result"])
-        expected = int(state["version"])
-        state["version"] = expected + 1
-        state["review_id"] = review_id
-        review_task.save_task(state, expected)
-        return RedirectResponse(f"/app/reviews/{review_id}", status_code=303)
+    if state["status"] == "done" and state.get("review_id"):
+        return RedirectResponse(f"/app/reviews/{state['review_id']}", status_code=303)
     return RedirectResponse(f"/app/review-tasks/{state['task_id']}", status_code=303)
 
 
