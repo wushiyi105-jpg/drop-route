@@ -74,3 +74,8 @@ GIF 是浏览器 screencast 帧合成的动画，不是屏幕翻拍，也不是�
 - 真实用户试用、真实模型连接、弱网、手机键盘展开、Safari/旧安卓仍需实测。
 - 截图来自本机 Chromium；Firefox/WebKit 未跑。
 - 触控滚动为 Playwright 视口实测，未做真机手势。
+
+## 真实路由截图（D5）
+
+- 截图不是离线模板渲染：同提交启动 uvicorn，SQLite 中创建真实暂停任务，Playwright 访问 `/app/review-tasks/{task_id}`。
+- 宽度：1280 / 768 / 390 / 360；证据 JSON 同时记录取消 POST、恢复 POST 与完成态页面检查。
