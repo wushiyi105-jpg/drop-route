@@ -38,7 +38,7 @@
  <p>本次请求目的地：<code>{{ destination or ai.base_url or '未配置' }}</code> · 模型：<code>{{ ai.model or '未配置' }}</code></p>
       <p class="muted">不发送现场联系人、领队手机号、模型 Key、设置和原始表单。模型供应商由你在模型设置里填写。</p>
       <form method="post" action="/app/batches/{{ detail.batch.id }}/ai-review">
-        <label class="checkline"><input type="checkbox" name="confirm" value="yes" required> 我已核对发送范围，同意让模型读取这些业务字段</label>
+        <label class="checkline"><input type="hidden" name="config_fingerprint" value="{{ config_fingerprint() }}"><input type="checkbox" name="confirm" value="yes" required> 我已核对发送范围，同意让模型读取这些业务字段</label>
         <div class="actionline">
           <button class="btn" type="submit">开始 AI 复核</button>
           <a class="btn ghost" href="/app/batches/{{ detail.batch.id }}">继续手工核对路线</a>

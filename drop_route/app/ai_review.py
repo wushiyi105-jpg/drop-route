@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import json
 from datetime import datetime, timezone
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, Field, ValidationError
 
@@ -183,10 +183,7 @@ def _tool_route_context(context: dict[str, Any]) -> dict[str, Any]:
 
 
 def _tool_pending_stops(context: dict[str, Any]) -> dict[str, Any]:
-    pending = [
-        stop for stop in context["stops"]
-        if stop["state"] in {"unassigned", "rescheduled", "failed", "partial"}
-    ]
+    pending = [stop for stop in context["stops"] if stop["state"] in {"unassigned", "rescheduled", "failed", "partial"}]
     return {
         "pending": pending,
         "count": len(pending),
@@ -225,8 +222,10 @@ def _tool_dispatch_basis(context: dict[str, Any]) -> dict[str, Any]:
     if counts["problems"] == 0:
         actions.append("全部站点已排且无回执异常；仍需按路线前置条件核对时段、班次和载重。")
     return {
-        "can_dispatch": counts["unassigned"] == 0 and counts["failed"] == 0
-        and counts["partial"] == 0 and counts["rescheduled"] == 0,
+        "can_dispatch": counts["unassigned"] == 0
+        and counts["failed"] == 0
+        and counts["partial"] == 0
+        and counts["rescheduled"] == 0,
         "assigned_count": counts["assigned"],
         "unassigned_count": counts["unassigned"],
         "actions": actions,
@@ -424,9 +423,13 @@ def _parse_memo(
     }
 
 
-def run_review(detail: dict[str, Any], client: ModelClient, model_label: str = "") -> dict[str, Any]:
+def run_review(
+    detail: dict[str, Any], client: ModelClient, model_label: str = "", tool_executor: Callable[..., Any] | None = None
+) -> dict[str, Any]:
+    tool_call = tool_executor or execute_tool
+
     context = build_context(detail)
-    first = execute_tool("route_context", {}, context)
+    first = tool_call("route_context", {}, context)
     history: list[dict[str, Any]] = [
         {
             "step": 1,
@@ -476,7 +479,7 @@ def run_review(detail: dict[str, Any], client: ModelClient, model_label: str = "
             )
             break
         try:
-            tool_result = execute_tool(decision.action, decision.args, context)
+            tool_result = tool_call(decision.action, decision.args, context)
         except ReviewError as exc:
             stop_reason = "tool_error"
             history.append(

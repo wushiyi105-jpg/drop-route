@@ -623,6 +623,8 @@ def save_review(result: dict[str, Any]) -> str:
     fields = {"source_batch_id": result.get("source_batch_id", ""),
               "source_revision_id": result.get("source_revision_id", "")}
     with SessionLocal.begin() as db:
+        if db.get(Record, review_id) is not None:
+            return review_id
         db.add(Record(id=review_id, kind="route-review", status="ok", fields=fields, result=result))
     return review_id
 
