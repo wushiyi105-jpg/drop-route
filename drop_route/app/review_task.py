@@ -146,11 +146,11 @@ def _replay(state: dict[str, Any], kind: str, call: Callable[[], Any], save: Cal
             raise RuntimeError(f"检查点顺序不一致：期望 {kind}，实际 {entry['kind']}")
         state["cursor"] = index + 1
         return entry["result"]
-    if model:
-        if int(state["model_calls"]) >= MAX_MODEL_CALLS:
-            raise TaskBudget("模型调用已达上限 8 次")
-        state["model_calls"] = int(state["model_calls"]) + 1
+    if model and int(state["model_calls"]) >= MAX_MODEL_CALLS:
+        raise TaskBudget("模型调用已达上限 8 次")
     result = call()
+    if model:
+        state["model_calls"] = int(state["model_calls"]) + 1
     state["journal"].append({"kind": kind, "result": result})
     state["cursor"] = index + 1
     state["updated_at"] = now()
@@ -246,5 +246,6 @@ __all__ = [
     "new_task",
     "save_task",
 ]
+
 
 
