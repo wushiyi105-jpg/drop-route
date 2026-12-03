@@ -1,6 +1,6 @@
 [project]
 name = "drop-route"
-version = "0.1.5"
+version = "0.1.6"
 description = "Drop Route：社区物资派发路线工作台，按时段、载重与时长矩阵排线。"
 readme = "README.md"
 requires-python = ">=3.10"

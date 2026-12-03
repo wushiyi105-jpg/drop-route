@@ -1,6 +1,7 @@
 """AI 派发路线复核：上下文隔离、风险下限、工具轨迹与 Web 存取/冲突/导出。"""
 
 import json
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi.testclient import TestClient
 
@@ -264,3 +265,21 @@ def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
     failed = run_review(detail, model, "fake-model")
     assert "不可读" in failed["tool_trace"][1]["error"]
     assert failed["tool_trace"][2]["tool"] == "dispatch_basis"
+
+def test_concurrent_memo_save_same_revision_only_one_wins():
+    review_id = db.save_review({"source_batch_id": "b", "source_revision_id": "r", "memo": {"title": "t", "body": "b"}})
+
+    def save(body: str) -> str:
+        try:
+            db.update_review(review_id, 1, body, "2026-12-03T00:00:00+00:00")
+            return "ok"
+        except db.ReviewConflict:
+            return "conflict"
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        results = list(pool.map(save, ["first", "second"]))
+    assert sorted(results) == ["conflict", "ok"]
+    latest = db.get_review(review_id)
+    assert latest is not None
+    assert latest["revision"] == 2
+    assert latest["result"]["memo"]["body"] in ("first", "second")
