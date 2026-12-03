@@ -19,8 +19,7 @@ class FakeReviewModel:
         if "pending_stops" not in tools and context["counts"]["problems"]:
             return {"action": "pending_stops", "args": {}, "reason": "有待处理站点"}
         pending = [
-            stop for stop in context["stops"]
-            if stop["state"] in {"unassigned", "rescheduled", "failed", "partial"}
+            stop for stop in context["stops"] if stop["state"] in {"unassigned", "rescheduled", "failed", "partial"}
         ]
         if "stop_context" not in tools and pending:
             first = pending[0]
@@ -101,15 +100,40 @@ def test_problem_branch_floor_high_and_trace_reads_tools():
 
 def _clean_detail() -> dict:
     return {
-        "batch": {"id": "B-1", "code": "DR-CLEAN", "name": "干净批次", "dispatch_date": "2026-12-01",
-                  "depot_name": "城南仓", "status": "dispatching"},
+        "batch": {
+            "id": "B-1",
+            "code": "DR-CLEAN",
+            "name": "干净批次",
+            "dispatch_date": "2026-12-01",
+            "depot_name": "城南仓",
+            "status": "dispatching",
+        },
         "revision": {"id": "R-001", "revision_no": 1, "status": "confirmed", "strategy": "priority", "notes": ""},
-        "teams": [{"id": "T1", "team_code": "T1", "team_name": "一队", "vehicle": "货车",
-                   "capacity_kg": 400, "load_kg": 0, "remaining_kg": 400, "shift_start": "08:00",
-                   "shift_end": "12:00", "stop_count": 0}],
+        "teams": [
+            {
+                "id": "T1",
+                "team_code": "T1",
+                "team_name": "一队",
+                "vehicle": "货车",
+                "capacity_kg": 400,
+                "load_kg": 0,
+                "remaining_kg": 400,
+                "shift_start": "08:00",
+                "shift_end": "12:00",
+                "stop_count": 0,
+            }
+        ],
         "stops": [],
-        "totals": {"stops": 0, "assigned_stops": 0, "unassigned_stops": 0, "delivered": 0,
-                   "partial": 0, "rescheduled": 0, "pending": 0, "failed": 0},
+        "totals": {
+            "stops": 0,
+            "assigned_stops": 0,
+            "unassigned_stops": 0,
+            "delivered": 0,
+            "partial": 0,
+            "rescheduled": 0,
+            "pending": 0,
+            "failed": 0,
+        },
     }
 
 
@@ -185,3 +209,58 @@ def test_web_review_flow_save_conflict_recover_and_export(tmp_path, monkeypatch)
     assert "路线处置备忘录" in markdown.text
     assert "恢复后重新保存的正文。" in markdown.text
     assert batch_id in markdown.text
+
+
+class FeedbackModel(FakeReviewModel):
+    """同一批次里按上一步工具的真实返回或错误改选动作。"""
+
+    def plan_trace(self, context, history):
+        last = history[-1]
+        if last["tool"] == "route_context":
+            return {"action": "pending_stops", "args": {}, "reason": "先读待处理站点"}
+        if last["tool"] == "pending_stops":
+            if last.get("error"):
+                return {"action": "dispatch_basis", "args": {}, "reason": "站点清单读取失败，改看派发依据"}
+            pending = last.get("result", {}).get("pending") or []
+            if pending:
+                return {
+                    "action": "stop_context",
+                    "args": {"stop_code": pending[0]["code"]},
+                    "reason": "读到待处理站点，核对第一个",
+                }
+            return {"action": "dispatch_basis", "args": {}, "reason": "工具返回无待处理站点，改看派发依据"}
+        return {"action": "finish", "args": {}, "reason": "资料足够"}
+
+
+def test_same_planner_branches_on_controlled_tool_result(monkeypatch):
+    import drop_route.app.ai_review as review_mod
+
+    detail = service.batch_detail(_batch_id())
+    real = review_mod.execute_tool
+    mode = {"value": "dirty"}
+
+    def controlled(name, args, context):
+        if name == "pending_stops":
+            if mode["value"] == "error":
+                raise review_mod.ReviewError("待处理站点暂时不可读")
+            if mode["value"] == "clean":
+                return {"pending": [], "count": 0, "summary": "没有待处理站点。"}
+        return real(name, args, context)
+
+    monkeypatch.setattr(review_mod, "execute_tool", controlled)
+    model = FeedbackModel()
+
+    dirty = run_review(detail, model, "fake-model")
+    assert dirty["tool_trace"][1]["tool"] == "pending_stops"
+    assert dirty["tool_trace"][2]["tool"] == "stop_context"
+    assert dirty["tool_trace"][2]["args"]["stop_code"] == dirty["tool_trace"][1]["result"]["pending"][0]["code"]
+
+    mode["value"] = "clean"
+    clean = run_review(detail, model, "fake-model")
+    assert clean["tool_trace"][1]["result"]["count"] == 0
+    assert clean["tool_trace"][2]["tool"] == "dispatch_basis"
+
+    mode["value"] = "error"
+    failed = run_review(detail, model, "fake-model")
+    assert "不可读" in failed["tool_trace"][1]["error"]
+    assert failed["tool_trace"][2]["tool"] == "dispatch_basis"
