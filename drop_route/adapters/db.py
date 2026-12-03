@@ -9,10 +9,11 @@ import csv
 import json
 import os
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 from uuid import uuid4
 
-from sqlalchemy import JSON, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine, func, select
+from sqlalchemy import JSON, ForeignKey, Integer, String, Text, UniqueConstraint, create_engine, func, select, update
+from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column, sessionmaker
 
 from drop_route.domain._base import DomainError, NotFound, RevisionConflict, now_iso
@@ -656,9 +657,20 @@ def update_review(review_id: str, expected_revision: int, memo_body: str, edited
         memo["edited_at"] = edited_at
         result["memo"] = memo
         result["revision"] = current + 1
-        row.result = result
-        row.updated_at = now_iso()
-        return {"id": row.id, "result": result, "revision": result["revision"]}
+        changed = cast(CursorResult[Any], db.execute(
+            update(Record)
+            .where(
+                Record.id == review_id,
+                Record.kind == "route-review",
+                Record.result["revision"].as_integer() == current,
+            )
+            .values(result=result, updated_at=now_iso())
+        ))
+        if changed.rowcount != 1:
+            fresh = db.get(Record, review_id)
+            latest = int(dict(fresh.result or {}).get("revision", 1)) if fresh is not None else current
+            raise ReviewConflict(latest)
+        return {"id": review_id, "result": result, "revision": current + 1}
 
 
 def list_assistant_drafts(limit: int = 20) -> list[dict[str, Any]]:

@@ -99,8 +99,8 @@ def test_problem_branch_floor_high_and_trace_reads_tools():
     assert result["counts"]["problems"] >= 1
 
 
-def test_clean_synthetic_detail_stays_none():
-    clean_detail = {
+def _clean_detail() -> dict:
+    return {
         "batch": {"id": "B-1", "code": "DR-CLEAN", "name": "干净批次", "dispatch_date": "2026-12-01",
                   "depot_name": "城南仓", "status": "dispatching"},
         "revision": {"id": "R-001", "revision_no": 1, "status": "confirmed", "strategy": "priority", "notes": ""},
@@ -111,9 +111,34 @@ def test_clean_synthetic_detail_stays_none():
         "totals": {"stops": 0, "assigned_stops": 0, "unassigned_stops": 0, "delivered": 0,
                    "partial": 0, "rescheduled": 0, "pending": 0, "failed": 0},
     }
+
+
+def test_clean_synthetic_detail_stays_none():
+    clean_detail = _clean_detail()
     result = run_review(clean_detail, FakeReviewModel(), "fake-model")
     assert result["judgment"]["severity"] == "none"
     assert result["counts"]["problems"] == 0
+
+
+class ObservationPlanner(FakeReviewModel):
+    """同一个决策器，只读上一步工具 observation 决定下一步。"""
+
+    def plan_trace(self, context: dict, history: list[dict]) -> dict:
+        observation = history[-1].get("result") or {}
+        counts = observation.get("counts") or {}
+        if counts.get("problems"):
+            return {"action": "pending_stops", "args": {}, "reason": "先看异常站点"}
+        return {"action": "finish", "args": {}, "reason": "没有待处理站点"}
+
+
+def test_same_planner_changes_action_when_observation_changes():
+    problem = run_review(service.batch_detail(_batch_id()), ObservationPlanner(), "fake-model")
+    clean = run_review(_clean_detail(), ObservationPlanner(), "fake-model")
+    problem_tools = [step["tool"] for step in problem["tool_trace"]]
+    clean_tools = [step["tool"] for step in clean["tool_trace"]]
+    assert problem_tools[:2] == ["route_context", "pending_stops"]
+    assert clean_tools[:2] == ["route_context", "finish"]
+    assert problem_tools != clean_tools
 
 
 def _client(tmp_path, monkeypatch):

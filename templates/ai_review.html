@@ -35,6 +35,7 @@
     <article class="card">
       <div class="cardhead"><h2>复核前确认</h2><span class="pill {{ 'ok' if ai.configured else 'warn' }}">{{ '模型已配置' if ai.configured else '模型未配置' }}</span></div>
       <p>本次会发送：批次与路线版本、站点时段/载重/优先级/状态、队伍载重、未排原因、站点统计和工具返回。</p>
+ <p>本次请求目的地：<code>{{ destination or ai.base_url or '未配置' }}</code> · 模型：<code>{{ ai.model or '未配置' }}</code></p>
       <p class="muted">不发送现场联系人、领队手机号、模型 Key、设置和原始表单。模型供应商由你在模型设置里填写。</p>
       <form method="post" action="/app/batches/{{ detail.batch.id }}/ai-review">
         <label class="checkline"><input type="checkbox" name="confirm" value="yes" required> 我已核对发送范围，同意让模型读取这些业务字段</label>
