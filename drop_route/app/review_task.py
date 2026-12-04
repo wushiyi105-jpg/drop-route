@@ -13,7 +13,7 @@ from typing import Any, Callable
 from urllib.parse import urlsplit
 from uuid import uuid4
 
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 
 from drop_route.adapters.db import Record, SessionLocal
 from drop_route.app import ai_review as review_mod
@@ -155,6 +155,9 @@ def resume_task(state: dict[str, Any]) -> dict[str, Any]:
     resumed["last_error"] = ""
     resumed["version"] = expected + 1
     resumed["deadline_at"] = (datetime.now(timezone.utc) + TASK_TTL).isoformat()
+    # paused 时数据库已清租约，但内存快照可能还带着旧 owner；恢复必须显式清掉。
+    resumed.pop("lease_owner", None)
+    resumed.pop("lease_until", None)
     save_task(resumed, expected)
     return resumed
 
