@@ -101,7 +101,7 @@ jobs:
 
           base = Path("ci-export")
           check = json.loads((base / "check.json").read_text(encoding="utf-8"))
-          assert check["version"] == "0.1.15", check
+          assert check["version"] == "0.1.16", check
           assert check["stops"] == 12, check
           assert check["teams"] == 2, check
           assert check["assigned"] == 9, check
@@ -184,7 +184,7 @@ jobs:
 
           data = json.loads(Path("health.json").read_text())
           assert data["status"] == "ok", data
-          assert data["version"] == "0.1.15", data
+          assert data["version"] == "0.1.16", data
           assert data["stops"] == 12, data
           assert data["assigned"] == 9, data
           assert data["unassigned"] == 3, data
